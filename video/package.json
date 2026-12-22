@@ -9,11 +9,11 @@
     "render": "remotion render src/index.ts SabotetrisDemo out/sabotetris-demo.mp4 --codec=h264 --muted --crf=20 --pixel-format=yuv420p"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.530",
-    "@remotion/google-fonts": "4.0.530",
+    "@remotion/cli": "4.0.551",
+    "@remotion/google-fonts": "4.0.551",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "remotion": "4.0.530"
+    "remotion": "4.0.551"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",
