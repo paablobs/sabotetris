@@ -1,6 +1,11 @@
 import type { GameState, ChaosEffect, TetrominoType } from './types.ts';
 
+export function effectId(name: string): string {
+  return name.toLowerCase().replace(/ /g, '-');
+}
+
 interface LeveledEffect {
+  id: string;
   minLevel: number;
   effect: ChaosEffect;
 }
@@ -36,7 +41,7 @@ export class ChaosEngine {
     this.mode = mode;
     if (mode === 'hardcore') {
       if (!this.effects.some(e => e.effect instanceof SpaceInvaderEffect)) {
-        this.effects.push({ minLevel: 1, effect: new SpaceInvaderEffect() });
+        this.effects.push(leveled(1, new SpaceInvaderEffect()));
       }
     } else {
       this.effects = this.effects.filter(e => !(e.effect instanceof SpaceInvaderEffect));
@@ -46,16 +51,28 @@ export class ChaosEngine {
   /**
    * Register additional effects at runtime for extensibility.
    */
-  registerEffect(effect: ChaosEffect, minLevel = 1): void {
-    this.effects.push({ minLevel, effect });
+  registerEffect(effect: ChaosEffect, minLevel = 1, id = effectId(effect.name)): void {
+    this.effects.push({ id, minLevel, effect });
+  }
+
+  removeAll(): void {
+    this.effects = [];
+  }
+
+  find(id: string): ChaosEffect | undefined {
+    return this.effects.find(e => e.id === id)?.effect;
+  }
+
+  ids(): string[] {
+    return this.effects.map(e => e.id);
   }
 
   /**
    * Pick and execute a random chaos effect from the currently-available pool.
    * Returns the effect that was applied or null if no effects registered.
    */
-  applyRandomEffect(): ChaosEffect | null {
-    const available = this.effects.filter(e => e.minLevel <= this.level);
+  applyRandomEffect(pool?: readonly string[]): ChaosEffect | null {
+    const available = this.effects.filter(e => pool ? pool.includes(e.id) : e.minLevel <= this.level);
     if (available.length === 0) return null;
     const picked = available[Math.floor(this.random() * available.length)];
     picked.effect.execute(this.gameState);
@@ -64,23 +81,27 @@ export class ChaosEngine {
 
   private registerDefaultEffects(): void {
     this.effects = [
-      { minLevel: 1, effect: new PanicDropEffect() },
-      { minLevel: 1, effect: new LockedControlsEffect() },
-      { minLevel: 1, effect: new MagneticDriftEffect(this.random) },
-      { minLevel: 2, effect: new GreasedGripEffect() },
-      { minLevel: 3, effect: new SlipperyFingersEffect() },
-      { minLevel: 4, effect: new SpinningOutEffect() },
-      { minLevel: 5, effect: new GravitySurgeEffect() },
-      { minLevel: 6, effect: new ReversePolarityEffect() },
-      { minLevel: 7, effect: new PhantomLockEffect() },
-      { minLevel: 8, effect: new ColorBlindEffect() },
-      { minLevel: 9, effect: new FamineEffect(this.random) },
-      { minLevel: 10, effect: new QuakeEffect() },
+      leveled(1, new PanicDropEffect()),
+      leveled(1, new LockedControlsEffect()),
+      leveled(1, new MagneticDriftEffect(this.random)),
+      leveled(2, new GreasedGripEffect()),
+      leveled(3, new SlipperyFingersEffect()),
+      leveled(4, new SpinningOutEffect()),
+      leveled(5, new GravitySurgeEffect()),
+      leveled(6, new ReversePolarityEffect()),
+      leveled(7, new PhantomLockEffect()),
+      leveled(8, new ColorBlindEffect()),
+      leveled(9, new FamineEffect(this.random)),
+      leveled(10, new QuakeEffect()),
     ];
     if (this.mode === 'hardcore') {
-      this.effects.push({ minLevel: 1, effect: new SpaceInvaderEffect() });
+      this.effects.push(leveled(1, new SpaceInvaderEffect()));
     }
   }
+}
+
+function leveled(minLevel: number, effect: ChaosEffect): LeveledEffect {
+  return { id: effectId(effect.name), minLevel, effect };
 }
 
 class GreasedGripEffect implements ChaosEffect {

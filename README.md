@@ -44,6 +44,19 @@ Effects unlock level by level and stay in the pool once unlocked.
 
 A separate single-level mode for players who want maximum chaos. Find out for yourself what it's about.
 
+## Make your own levels and chaos effects
+
+Fork or clone the repository and build a mod: new campaigns, new sabotage mechanics, or both.
+
+```bash
+npm ci
+npm run mod -- new my-mod
+npm run mod -- use my-mod
+npm run dev
+```
+
+Edit `mods/my-mod/index.ts` and verify it with `npm run mod -- check my-mod`. The full guide, also usable by coding agents, is [mods/AGENTS.md](mods/AGENTS.md). Modded games keep their own local ranking and are never published to the global one.
+
 ## Controls
 
 ### Desktop

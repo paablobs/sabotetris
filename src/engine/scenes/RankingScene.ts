@@ -1,14 +1,14 @@
 import * as ex from 'excalibur';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../../types';
 import type { ScoreEntry } from '../../types';
-import { RankingService } from '../services/RankingService';
+import { createLocalRanking } from '../services/ActiveContent';
 import { onlineRanking } from '../services/OnlineRanking';
 import type { RankingMode } from '../services/RemoteRankingService';
 import { audio } from '../services/AudioService';
 
 /** Bounded local/global rankings. Generation guards discard stale scene requests. */
 export class RankingScene extends ex.Scene {
-  private rankingService = new RankingService();
+  private rankingService = createLocalRanking();
   private cachedEntries: ScoreEntry[] = [];
   private source: 'local' | 'global' = 'local';
   private mode: RankingMode = 'softcore';

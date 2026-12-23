@@ -34,6 +34,7 @@ Without online configuration the game runs locally and never contacts Supabase o
 | `build` | `tsc -b && vite build` (`prebuild` runs `scripts/version.mjs`) | Production build |
 | `lint` | `eslint .` | Lint check |
 | `test` | `node --test --experimental-strip-types tests/*.test.ts` | Node.js regression, ranking and HTTP-handler tests |
+| `mod` | `node --experimental-strip-types scripts/mod.mjs` | Create, check and select mod packs |
 | `test:db` | `bash scripts/test-db.sh` | Isolated PostgreSQL tests; requires Docker |
 | `check:edge` | `npx --yes deno@2.9.6 check ...` | Deno type check of Edge Functions; first run needs network |
 | `version:gen` | `node scripts/version.mjs` | Stand-alone version generation |
@@ -58,7 +59,8 @@ supabase/
 ├── functions/        # start-run, submit-score, leaderboard, shared HTTP/auth handlers
 ├── migrations/       # PostgreSQL schema, indexes, permissions, SQL functions
 └── schedule.sql      # Daily cleanup via pg_cron
-scripts/              # version.mjs, test-db.sh (isolated database test runner)
+mods/                 # User levels and chaos effects (see mods/AGENTS.md)
+scripts/              # version.mjs, mod.mjs, test-db.sh (isolated database test runner)
 tests/                # Node.js tests and PostgreSQL integration assertions
 docs/                 # supabase-setup.md (Spanish), demo video (MP4 + GIF)
 video/                # Remotion project that renders the demo video (standalone, own lockfile)
@@ -139,6 +141,14 @@ Both use `ex.Canvas` with `cache: false` for dynamic redraw every frame.
 - Only the first `N` effects are unlocked, where `N = 2 + level` (max 12).
 - Effects receive a `GameState` interface with callbacks for piece movement, rotation, input locking, phantom blocks, etc.
 - The player-facing effect table is in the README; keep it in sync when adding or changing effects.
+
+## Mods
+
+User content lives in `mods/` and is documented in [mods/AGENTS.md](mods/AGENTS.md); read it before creating levels or effects for a user.
+
+- The contract is `supabase/functions/_shared/game/content.ts` (types, validation, `OFFICIAL_CONTENT`). `GameSimulation` takes content as an optional argument; the server always uses the official one, so mods need no new rules version or migration.
+- The client reads `mods/active.ts` through `ActiveContent.ts`. With a mod active, online runs are skipped and the local ranking uses a per-mod key.
+- When extending `ModApi`, update `mods/AGENTS.md` and `tests/mods.test.ts`.
 
 ## Online Rankings: PostgreSQL and Supabase
 

@@ -1,6 +1,6 @@
 import * as ex from 'excalibur';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../../types';
-import { RankingService } from '../services/RankingService';
+import { createLocalRanking } from '../services/ActiveContent';
 import { audio } from '../services/AudioService';
 import { isMobile } from '../services/MobileService';
 import { onlineRanking } from '../services/OnlineRanking';
@@ -26,7 +26,7 @@ export class GameOverScene extends ex.Scene {
   private submission: Submission | null = null;
   private generation = 0;
   private retryButton: HTMLButtonElement | null = null;
-  private rankingService = new RankingService();
+  private rankingService = createLocalRanking();
   private overlayActor!: ex.Actor;
   private clickHandler: (() => void) | null = null;
   private mobileControls: HTMLDivElement | null = null;

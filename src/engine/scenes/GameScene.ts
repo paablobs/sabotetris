@@ -11,6 +11,8 @@ import { admin } from '../services/AdminService';
 import { isMobile, TouchInput } from '../services/MobileService';
 import { audio } from '../services/AudioService';
 import { AudioControls } from '../actors/AudioControls';
+import { ModOverlayActor } from '../actors/ModOverlay';
+import { activeMod, activeContent } from '../services/ActiveContent';
 import { prepareOnlineRun } from '../services/OnlineRanking';
 import type { RankedRun } from '../services/RemoteRankingService';
 
@@ -49,6 +51,7 @@ export class GameScene extends ex.Scene {
     this.add(this.boardActor);
     this.add(this.sidePanel);
     this.add(new SpaceInvaderActor(() => this.simulation));
+    this.add(new ModOverlayActor(() => this.simulation));
     this.pauseOverlayActor = this.createPauseOverlay();
     this.pauseOverlayActor.graphics.visible = false;
     this.pauseOverlayActor.z = 100;
@@ -124,12 +127,15 @@ export class GameScene extends ex.Scene {
     this.gameOver = false;
     this.touchInput?.setBlocked(true);
     // Seed and rules come from the server BEFORE any gameplay randomness.
-    void prepareOnlineRun(this.mode, controller.signal).then(candidate => {
+    // The server only replays official rules, so modded games stay local.
+    if (activeMod) this.localReason = 'Custom mod active';
+    const online = activeMod ? Promise.resolve(null) : prepareOnlineRun(this.mode, controller.signal);
+    void online.then(candidate => {
       if (this.onlineController !== controller || controller.signal.aborted) return;
       const run = candidate?.rulesVersion === RULES_VERSION ? candidate : null;
       const seed = run?.seed ?? [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join('');
       this.rankedRun = run;
-      this.simulation = new GameSimulation(seed, this.mode);
+      this.simulation = new GameSimulation(seed, this.mode, activeContent);
       this.onlinePreparing = false;
       this.touchInput?.setBlocked(this.paused);
       this.sidePanel.setChaosEffect(run ? 'GLOBAL VERIFIED' : 'LOCAL ONLY', 2500);
