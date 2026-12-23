@@ -5,12 +5,17 @@
  */
 export function requireFreshPointerActivation(button: HTMLButtonElement, activate: () => void): void {
   let pointerId: number | null = null;
+  let released = false;
   const clear = () => { pointerId = null; };
   button.addEventListener('pointerdown', event => {
     pointerId = event.isPrimary && event.button === 0 ? event.pointerId : null;
+    released = false;
   });
+  button.addEventListener('pointerup', () => { released = true; });
   button.addEventListener('pointercancel', clear);
-  button.addEventListener('pointerleave', clear);
+  // Touch fires pointerleave between pointerup and click: only leaving while
+  // still pressed abandons the gesture.
+  button.addEventListener('pointerleave', () => { if (!released) clear(); });
   button.addEventListener('blur', clear);
   button.addEventListener('click', event => {
     const fresh = pointerId !== null && (!('pointerId' in event) || event.pointerId === pointerId);

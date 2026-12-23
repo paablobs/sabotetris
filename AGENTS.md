@@ -35,6 +35,7 @@ Without online configuration the game runs locally and never contacts Supabase o
 | `lint` | `eslint .` | Lint check |
 | `test` | `node --test --experimental-strip-types tests/*.test.ts` | Node.js regression, ranking and HTTP-handler tests |
 | `mod` | `node --experimental-strip-types scripts/mod.mjs` | Create, check and select mod packs |
+| `eval:generator` | `node --experimental-strip-types scripts/eval-generator.mjs` | Sample requests against the level generator's model; real calls cost money |
 | `test:db` | `bash scripts/test-db.sh` | Isolated PostgreSQL tests; requires Docker |
 | `check:edge` | `npx --yes deno@2.9.6 check ...` | Deno type check of Edge Functions; first run needs network |
 | `version:gen` | `node scripts/version.mjs` | Stand-alone version generation |
@@ -53,10 +54,10 @@ src/
 │   └── Game.ts       # Engine bootstrap and scene registration
 ├── data/             # levels.ts (maxScore, bg colour, speed), tetrominoes.ts
 ├── types/            # Shared types and constants (src/types/index.ts)
-├── ui/               # React entry point (App.tsx) and index.css
+├── ui/               # React entry point (App.tsx), index.css and the CREATE dialog
 └── utils/            # Grid helpers, rotation, random, pointer activation
 supabase/
-├── functions/        # start-run, submit-score, leaderboard, shared HTTP/auth handlers
+├── functions/        # start-run, submit-score, leaderboard, generate-level, shared handlers
 ├── migrations/       # PostgreSQL schema, indexes, permissions, SQL functions
 └── schedule.sql      # Daily cleanup via pg_cron
 mods/                 # User levels and chaos effects (see mods/AGENTS.md)
@@ -129,6 +130,8 @@ Both use `ex.Canvas` with `cache: false` for dynamic redraw every frame.
 | LevelService | `LevelService.ts` | Level progression, target scores, background colours. |
 | MobileService | `MobileService.ts` | Touch detection (`isMobile`) + `TouchInput` class. |
 | TouchGestureState | `TouchGestureState.ts` | Gesture recognition state. |
+| LevelGenerator | `LevelGenerator.ts` | Requests a level from `generate-level`; off unless `VITE_LEVEL_GENERATOR=true`. |
+| SavedLevels | `SavedLevels.ts` | Requested levels kept in localStorage, re-validated on read. |
 | RankingService | `RankingService.ts` | localStorage-backed top 20 per mode. |
 | RemoteRankingService | `RemoteRankingService.ts` | Supabase client: anonymous session, start-run, submit-score, leaderboard reads. |
 | OnlineRanking | `OnlineRanking.ts` | Online configuration and availability. |
@@ -151,6 +154,10 @@ User content lives in `mods/` and is documented in [mods/AGENTS.md](mods/AGENTS.
 - `_shared/game/spec.ts` turns a JSON `LevelSpec` into a mod pack and `check.ts` verifies packs; both are pure so the server can reuse them.
 - When extending `ModApi`, update `mods/AGENTS.md` and `tests/mods.test.ts`.
 
+## Level generator
+
+The player describes a level, `generate-level` asks a Claude model for a `LevelSpec` (data, never code), and the game compiles it with `_shared/game/spec.ts`. The function checks every answer with the mod verifier and retries once. Spending is bounded by per-guest and per-IP limits and `LEVEL_DAILY_LIMIT` model calls a day. Server, client and dialog text are all untrusted input: parse specs again wherever they enter, and render them with `textContent`. The design is in [docs/plan-generador-de-niveles.md](docs/plan-generador-de-niveles.md).
+
 ## Online Rankings: PostgreSQL and Supabase
 
 Supabase provides the PostgreSQL database, anonymous auth, API and Edge Function hosting. It is not a separate database engine.
@@ -165,7 +172,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 VITE_TURNSTILE_SITE_KEY=YOUR_PUBLIC_SITE_KEY
 ```
 
-All three are required; restart the dev server after changing them. **Never** put database passwords, Supabase secret/service-role keys or the Turnstile secret in frontend variables.
+All three are required; restart the dev server after changing them. `VITE_LEVEL_GENERATOR=true` additionally shows the CREATE button. **Never** put database passwords, Supabase secret/service-role keys or the Turnstile secret in frontend variables.
 
 The backend also needs the SQL migrations, anonymous Auth with Turnstile, the Edge Functions, backend secrets and the cleanup schedule. The full procedure, Free-plan limits, backups and manual acceptance checklist are in [docs/supabase-setup.md](docs/supabase-setup.md) (Spanish).
 

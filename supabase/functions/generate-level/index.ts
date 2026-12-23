@@ -10,7 +10,8 @@ if (!base || !apiKey || !Number.isInteger(limit) || limit < 0 || limit > 100_000
   Deno.serve(() => new Response('Service not configured', { status: 503 }));
 } else {
   // ANTHROPIC_BASE_URL, when set, is honoured by the SDK (used for local tests).
-  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
+  // No SDK retries: two calls of 60s must finish before the browser gives up at 130s.
+  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 0 });
   Deno.serve(createGenerateHandler({
     ...base,
     dailyLimit: limit,

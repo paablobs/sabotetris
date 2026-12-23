@@ -7,7 +7,6 @@ import { deleteLevel, saveLevel, savedLevels } from '../engine/services/SavedLev
 import { createLocalRanking, playContent } from '../engine/services/ActiveContent';
 import { parseLevelSpec } from '../../supabase/functions/_shared/game/spec.ts';
 import type { LevelSpec } from '../../supabase/functions/_shared/game/spec.ts';
-import { effectId } from '../../supabase/functions/_shared/game/chaos.ts';
 
 export interface CreatePanelHandlers {
   play(spec: LevelSpec): void;
@@ -25,7 +24,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', css =
 }
 
 export function openCreatePanel(handlers: CreatePanelHandlers): () => void {
-  const overlay = element('div', '', 'position:fixed;inset:0;z-index:900;background:#0d0d1aee;display:flex;overflow:auto;color:#ddeeff;font:14px monospace');
+  const overlay = element('div', '', 'position:fixed;inset:0;z-index:900;background:#0d0d1a;display:flex;overflow:auto;color:#ddeeff;font:14px monospace');
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', 'Create a level');
@@ -125,10 +124,10 @@ export function openCreatePanel(handlers: CreatePanelHandlers): () => void {
 
   function preview(spec: LevelSpec, fresh: boolean): void {
     const difficulty = spec.speed > 550 ? 'Easy' : spec.speed > 300 ? 'Medium' : 'Hard';
-    const list = element('ul', '', 'text-align:left;line-height:1.6');
+    const list = element('ul', '', 'text-align:left;line-height:1.6;padding-left:20px');
     for (const effect of spec.effects) list.append(element('li', `${effect.name} — ${effect.description}`));
     for (const id of spec.officialEffects) {
-      list.append(element('li', id.split('-').map(word => effectId(word).toUpperCase()).join(' ')));
+      list.append(element('li', id.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')));
     }
     const missing = spec.unsupported.length
       ? element('p', `Not included: ${spec.unsupported.join('; ')}`, 'color:#ffcc77') : null;

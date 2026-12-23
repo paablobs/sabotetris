@@ -151,7 +151,7 @@ export class SidePanel extends ex.Actor {
     drawY += 16;
     ctx.fillStyle = this.score >= this.maxScore && this.maxScore > 0 ? reachedColor : valueColor;
     ctx.font = '16px monospace';
-    ctx.fillText(this.maxScore.toString(), x + 8, drawY);
+    ctx.fillText(Number.isFinite(this.maxScore) ? this.maxScore.toString() : '∞', x + 8, drawY);
 
     drawY += 30;
     ctx.font = '12px monospace';

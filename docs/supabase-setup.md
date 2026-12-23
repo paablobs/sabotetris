@@ -73,7 +73,7 @@ proyecto de staging; conservar backup privado antes del cambio.
 Ejecutar también `supabase/schedule.sql` como postgres si aún no está configurado;
 es repetible. Verificar que Cron `sabotetris-cleanup` existe y termina bien.
 
-**Orden del despliegue:** SQL → tres Edge Functions → frontend. Hay una ventana
+**Orden del despliegue:** SQL → Edge Functions → frontend. Hay una ventana
 breve sin publicación online para clientes viejos; es intencional, falla cerrado.
 La antigua `submit_ranked_run` pierde permisos incluso para `service_role` y su
 cuerpo rechaza envíos. No restaurar esa ruta para compatibilidad con clientes viejos.
@@ -241,6 +241,44 @@ solo en su tabla correspondiente; **no promover legacy a verified**. Se recupera
 tops, no sesiones ni partidas abiertas. No probar borrando tablas de producción.
 Ante incidente: pausar publicación, preservar evidencia privada, revisar permisos,
 rotar credenciales comprometidas y desplegar corrección, sin reabrir el RPC viejo.
+
+## Generador de niveles (opcional)
+
+Activa el botón **CREATE** para todos los jugadores. **Cada nivel generado lo pagás
+vos** en la API de Claude, así que no lo actives sin un límite de gasto.
+
+1. En la [consola de la API](https://platform.claude.com) crear una clave exclusiva
+   para esto y **fijar un límite de gasto mensual**. El modelo por defecto requiere
+   retención de datos de 30 días en la organización.
+2. Aplicar `supabase/migrations/20261223000000_level_generator.sql`
+   (`npx supabase db push`).
+3. Edge Functions → Secrets (además de `ALLOWED_ORIGINS` y `RATE_LIMIT_SALT`):
+
+   | Nombre | Valor |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | La clave. Solo aquí; nunca en variables `VITE_...` ni en Git |
+   | `LEVEL_DAILY_LIMIT` | Máximo de llamadas al modelo por día (por defecto 20; `0` lo apaga) |
+   | `LEVEL_MODEL` | Opcional (por defecto `claude-opus-5-6`) |
+
+4. `npx supabase functions deploy generate-level --no-verify-jwt`
+5. Generar un nivel de prueba en staging y mirar la duración en los logs. Cada
+   llamada al modelo tiene 60 s y puede haber dos; el navegador espera 130 s.
+   Comprobar que entra en el
+   [límite de tiempo de las funciones](https://supabase.com/docs/guides/functions/limits)
+   de tu plan.
+6. Recién entonces poner la variable de GitHub Actions `VITE_LEVEL_GENERATOR=true`
+   y volver a construir.
+
+Límites: 30 pedidos/min global, 5/hora por invitado y 10/hora por bucket IP. El
+tope diario cuenta llamadas, incluido el reintento, así que un nivel puede gastar
+dos. Ante abuso o gasto inesperado: `LEVEL_DAILY_LIMIT=0` corta al instante, sin
+redeploy del frontend. El texto del jugador no se guarda ni se registra.
+
+Para comparar modelos con pedidos de ejemplo (llama a la API real y cuesta dinero):
+
+```bash
+ANTHROPIC_API_KEY=... npm run eval:generator
+```
 
 ## Fuentes oficiales consultadas
 

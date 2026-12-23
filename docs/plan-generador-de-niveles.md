@@ -1,6 +1,15 @@
 # Plan: crear un nivel a partir de un texto
 
-Estado: fase 1 implementada; el resto, propuesta.
+Estado: implementado. Probado de punta a punta con un Supabase local y un modelo simulado.
+
+Pendiente, porque necesita tu clave y tu proyecto:
+
+- La fase 4 con el modelo real (`npm run eval:generator`): tasa de specs válidos, costo y
+  latencia no están medidos.
+- El despliegue y la prueba en el sitio (pasos en [supabase-setup.md](supabase-setup.md)).
+
+Se resolvieron así las preguntas abiertas: tope diario de 20 llamadas al modelo
+(`LEVEL_DAILY_LIMIT`) y un nivel suelto y sin fin.
 
 ## Objetivo
 
