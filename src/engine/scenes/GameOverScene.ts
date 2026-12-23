@@ -56,8 +56,10 @@ export class GameOverScene extends ex.Scene {
     const data = context.data as {
       score: number; level: number; mode?: 'softcore' | 'hardcore';
       rankedRun?: RankedRun | null; localReason?: string; replay?: Replay | null;
+      ranking?: { id: string; maxLevel: number };
     } | undefined;
     this.generation++;
+    this.rankingService = createLocalRanking(data?.ranking);
     this.rankedRun = data?.rankedRun ?? null;
     this.replay = data?.replay ?? null;
     this.localReason = data?.localReason ?? 'Local game';

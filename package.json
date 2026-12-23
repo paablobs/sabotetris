@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "mod": "node --experimental-strip-types scripts/mod.mjs",
+    "eval:generator": "node --experimental-strip-types scripts/eval-generator.mjs",
     "test:db": "bash scripts/test-db.sh",
     "check:edge": "npx --yes deno@2.9.6 check --no-lock supabase/functions/start-run/index.ts supabase/functions/submit-score/index.ts supabase/functions/leaderboard/index.ts supabase/functions/generate-level/index.ts supabase/functions/_shared/game/spec.ts supabase/functions/_shared/game/check.ts",
     "version:gen": "node scripts/version.mjs",

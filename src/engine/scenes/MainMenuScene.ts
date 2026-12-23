@@ -9,6 +9,8 @@ import {
 import { audio } from '../services/AudioService';
 import { activeMod } from '../services/ActiveContent';
 import { AudioControls } from '../actors/AudioControls';
+import { generatorEnabled } from '../services/LevelGenerator';
+import { openCreatePanel } from '../../ui/createPanel';
 
 const TUTORIAL_STORAGE_KEY = 'sabotetris:seenTutorial';
 
@@ -21,6 +23,8 @@ export class MainMenuScene extends ex.Scene {
   private tutorialOverlayActor!: ex.Actor;
   private tapTimestamps: number[] = [];
   private tutorialOpen = false;
+  private createActor!: ex.Actor;
+  private closeCreate: (() => void) | null = null;
 
   onInitialize(): void {
     this.camera.pos = new ex.Vector(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
@@ -39,6 +43,8 @@ export class MainMenuScene extends ex.Scene {
     this.add(this.createButton(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 220, 200, 50, 'TUTORIAL', () => {
       this.showTutorial();
     }));
+    this.createActor = this.createButton(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 280, 200, 50, 'CREATE', () => this.openCreate());
+    this.add(this.createActor);
     this.adminBadgeActor = this.createAdminBadge();
     this.adminBadgeActor.graphics.visible = admin.isEnabled();
     this.add(this.adminBadgeActor);
@@ -54,11 +60,30 @@ export class MainMenuScene extends ex.Scene {
     this.tutorialOpen = false;
     this.tutorialOverlayActor.graphics.visible = false;
     this.adminBadgeActor.graphics.visible = admin.isEnabled();
+    this.showCreateButton();
     audio.playMusic('menu');
     this.maybeShowTutorialFirstTime();
   }
 
+  onDeactivate(): void {
+    this.closeCreate?.();
+  }
+
+  private showCreateButton(): void {
+    // Without a generator the panel is only useful to load JSON in admin mode.
+    this.createActor.graphics.visible = generatorEnabled || admin.isEnabled();
+  }
+
+  private openCreate(): void {
+    if (this.closeCreate || this.tutorialOpen || !this.createActor.graphics.visible) return;
+    this.closeCreate = openCreatePanel({
+      play: spec => this.engine?.goToScene('game', { sceneActivationData: { mode: 'softcore', spec } }),
+      close: () => { this.closeCreate = null; },
+    });
+  }
+
   onPreUpdate(engine: ex.Engine): void {
+    if (this.closeCreate) return;
     const kb = engine.input.keyboard;
     if (kb.wasPressed(ex.Input.Keys.M)) {
       audio.toggleMute();
@@ -75,6 +100,7 @@ export class MainMenuScene extends ex.Scene {
         admin.toggle();
         this.tapTimestamps = [];
         this.adminBadgeActor.graphics.visible = admin.isEnabled();
+        this.showCreateButton();
       }
     }
   }
