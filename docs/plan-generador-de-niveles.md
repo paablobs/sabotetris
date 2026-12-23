@@ -68,11 +68,11 @@ La clave de API no puede ir en el frontend de GitHub Pages.
 
 | Opción | A favor | En contra |
 |--------|---------|-----------|
-| **A. Edge Function de Supabase (recomendada)** | Funciona para cualquier jugador; reutiliza Auth anónimo, Turnstile y CORS | Cada generación la pagás vos |
+| **A. Edge Function de Supabase (elegida)** | Funciona para cualquier jugador; reutiliza Auth anónimo, Turnstile y CORS | Cada generación la pagás vos |
 | B. Clave propia del jugador | Sin costo para vos ni backend | Casi nadie tiene una; la clave queda en el navegador |
 | C. Solo en desarrollo local | Simple, sirve a quien forkea | No existe en el sitio publicado |
 
-El plan asume A. La llamada queda detrás de una interfaz `generate(prompt) => LevelSpec`, así que
+**Decidido:** la opción es para cualquier jugador del sitio, así que se usa A. La llamada queda detrás de una interfaz `generate(prompt) => LevelSpec`, así que
 B o C se pueden sumar después.
 
 ### Función `generate-level`
@@ -138,6 +138,5 @@ tableros nuevos y código arbitrario.
 
 ## Preguntas abiertas
 
-1. ¿La opción es para cualquier jugador del sitio (opción A) o solo para quien forkea (opción C)?
-2. ¿Qué gasto diario máximo es aceptable?
-3. ¿Un nivel suelto y sin fin (supuesto del plan) o un nivel que se agrega a la campaña oficial?
+1. ¿Qué gasto diario máximo es aceptable? Define el tope global de la función.
+2. ¿Un nivel suelto y sin fin (supuesto del plan) o un nivel que se agrega a la campaña oficial?
