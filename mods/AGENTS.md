@@ -19,6 +19,9 @@ npm run mod -- use none        # back to the official game
 
 ## Rules for agents
 
+- Write everything in English (names, descriptions, comments), even when the request is in
+  another language.
+
 1. Work only inside `mods/<id>/`. Do not edit the engine, `api.ts` or
    `_template/` to make a mod pass. If the API cannot express the request, say which
    capability is missing instead of working around it.

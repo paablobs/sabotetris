@@ -63,7 +63,7 @@ supabase/
 mods/                 # User levels and chaos effects (see mods/AGENTS.md)
 scripts/              # version.mjs, mod.mjs, test-db.sh (isolated database test runner)
 tests/                # Node.js tests and PostgreSQL integration assertions
-docs/                 # supabase-setup.md (Spanish), demo video (MP4 + GIF)
+docs/                 # supabase-setup.md, level generator plan, demo video (MP4 + GIF)
 video/                # Remotion project that renders the demo video (standalone, own lockfile)
 vite.config.ts        # Vite config, base path, version plugin
 ```
@@ -156,7 +156,7 @@ User content lives in `mods/` and is documented in [mods/AGENTS.md](mods/AGENTS.
 
 ## Level generator
 
-The player describes a level, `generate-level` asks a Claude model for a `LevelSpec` (data, never code), and the game compiles it with `_shared/game/spec.ts`. The function checks every answer with the mod verifier and retries once. Spending is bounded by per-guest and per-IP limits and `LEVEL_DAILY_LIMIT` model calls a day. Server, client and dialog text are all untrusted input: parse specs again wherever they enter, and render them with `textContent`. The design is in [docs/plan-generador-de-niveles.md](docs/plan-generador-de-niveles.md).
+The player describes a level, `generate-level` asks a Claude model for a `LevelSpec` (data, never code), and the game compiles it with `_shared/game/spec.ts`. The function checks every answer with the mod verifier and retries once. Spending is bounded by per-guest and per-IP limits and `LEVEL_DAILY_LIMIT` model calls a day. Server, client and dialog text are all untrusted input: parse specs again wherever they enter, and render them with `textContent`. The design is in [docs/level-generator-plan.md](docs/level-generator-plan.md).
 
 ## Online Rankings: PostgreSQL and Supabase
 
@@ -174,7 +174,7 @@ VITE_TURNSTILE_SITE_KEY=YOUR_PUBLIC_SITE_KEY
 
 All three are required; restart the dev server after changing them. `VITE_LEVEL_GENERATOR=true` additionally shows the CREATE button. **Never** put database passwords, Supabase secret/service-role keys or the Turnstile secret in frontend variables.
 
-The backend also needs the SQL migrations, anonymous Auth with Turnstile, the Edge Functions, backend secrets and the cleanup schedule. The full procedure, Free-plan limits, backups and manual acceptance checklist are in [docs/supabase-setup.md](docs/supabase-setup.md) (Spanish).
+The backend also needs the SQL migrations, anonymous Auth with Turnstile, the Edge Functions, backend secrets and the cleanup schedule. The full procedure, Free-plan limits, backups and manual acceptance checklist are in [docs/supabase-setup.md](docs/supabase-setup.md).
 
 ### Flow
 
@@ -212,12 +212,14 @@ ESLint config (`eslint.config.js`): `js.configs.recommended`, `tseslint.configs.
 
 ## Key Coding Conventions
 
-1. **Excalibur imports** — `import * as ex from 'excalibur'` everywhere.
-2. **Scene/actor methods** — `onInitialize`, `onActivate`, `onDeactivate`, `onPreUpdate` follow the Excalibur lifecycle.
-3. **Canvas rendering** — Actors use `ex.Canvas({ draw: (ctx) => ... })` with `cache: false` when content changes every frame.
-4. **Constants** — Board geometry, colours and layout constants live in `src/types/index.ts` (e.g. `CANVAS_WIDTH`, `BOARD_X`, `CELL_SIZE`).
-5. **No external audio** — All sound is generated via `AudioService` using `OscillatorNode` and `GainNode`. Do not add binary audio files.
-6. **Mobile is conditional** — `isMobile` is evaluated at module load. Touch listeners only register when `isMobile === true`.
+1. **English only** — docs, code, comments, commits, PRs and in-game text are written in English, whatever language the request comes in.
+
+2. **Excalibur imports** — `import * as ex from 'excalibur'` everywhere.
+3. **Scene/actor methods** — `onInitialize`, `onActivate`, `onDeactivate`, `onPreUpdate` follow the Excalibur lifecycle.
+4. **Canvas rendering** — Actors use `ex.Canvas({ draw: (ctx) => ... })` with `cache: false` when content changes every frame.
+5. **Constants** — Board geometry, colours and layout constants live in `src/types/index.ts` (e.g. `CANVAS_WIDTH`, `BOARD_X`, `CELL_SIZE`).
+6. **No external audio** — All sound is generated via `AudioService` using `OscillatorNode` and `GainNode`. Do not add binary audio files.
+7. **Mobile is conditional** — `isMobile` is evaluated at module load. Touch listeners only register when `isMobile === true`.
 
 ## Mobile-Specific Rules
 

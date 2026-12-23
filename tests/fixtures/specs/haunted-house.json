@@ -1,13 +1,13 @@
 {
-  "name": "Casa embrujada",
+  "name": "Haunted house",
   "speed": 450,
   "chaosInterval": 5000,
   "backgroundColor": "#1b1030",
   "officialEffects": ["locked-controls", "color-blind"],
   "effects": [
     {
-      "name": "Apagón",
-      "description": "Se apagan las luces",
+      "name": "Power cut",
+      "description": "The lights go out",
       "durationMs": 3000,
       "gravityScale": 1,
       "onStart": [],
@@ -17,7 +17,7 @@
     },
     {
       "name": "Poltergeist",
-      "description": "Algo sacude la pieza",
+      "description": "Something shakes the piece",
       "durationMs": 4000,
       "gravityScale": 1.5,
       "onStart": [{ "action": "swapPiece", "piece": "random" }],
@@ -26,5 +26,5 @@
       "overlay": "fog"
     }
   ],
-  "unsupported": ["fantasmas que persiguen la pieza"]
+  "unsupported": ["ghosts that chase the piece"]
 }

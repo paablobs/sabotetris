@@ -45,7 +45,7 @@ test('every action and overlay passes the harness', () => {
 
 test('the compiled level offers exactly the listed effects', () => {
   const [level] = compileLevelSpec(haunted).levels!;
-  assert.deepEqual(level.effects, ['locked-controls', 'color-blind', 'fx-1-apagon', 'fx-2-poltergeist']);
+  assert.deepEqual(level.effects, ['locked-controls', 'color-blind', 'fx-1-power-cut', 'fx-2-poltergeist']);
   assert.ok(!officialEffectIds().includes('space-invader'));
 });
 
@@ -91,4 +91,10 @@ test('untrusted input is rejected with reasons', () => {
   one({ durationMs: 1000, every: { ms: 500, actions: [{ action: 'hardDrop' }] } }, /cannot go inside every/);
   bad({ chaosInterval: 3000, effects: [effect({ durationMs: 3000, overlay: 'fog' })] }, /before chaosInterval/);
   assert.throws(() => specMod('test', {}), /invalid level spec/);
+});
+
+test('accented effect names still give plain ids', () => {
+  const parsed = parseLevelSpec({ ...haunted, effects: [{ ...haunted.effects[0], name: 'Apagón' }] });
+  assert.ok(parsed.ok);
+  assert.ok(compileLevelSpec(parsed.spec).levels![0].effects.includes('fx-1-apagon'));
 });
