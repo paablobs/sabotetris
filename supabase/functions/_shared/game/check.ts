@@ -1,12 +1,12 @@
 /** Automated verdict for a mod pack: static validation plus headless games that
  * force every effect, watch invariants and confirm determinism. */
-import { resolveContent, validateModPack } from '../supabase/functions/_shared/game/content.ts';
-import type { DrawContext, GameContent, ModPack } from '../supabase/functions/_shared/game/content.ts';
-import { GameSimulation } from '../supabase/functions/_shared/game/simulation.ts';
-import { seededRandom } from '../supabase/functions/_shared/game/random.ts';
-import { INPUT } from '../supabase/functions/_shared/game/protocol.ts';
-import type { GameMode, InputAction } from '../supabase/functions/_shared/game/protocol.ts';
-import { COLS, ROWS, CELL_SIZE, BOARD_WIDTH, BOARD_HEIGHT } from '../supabase/functions/_shared/game/types.ts';
+import { resolveContent, validateModPack } from './content.ts';
+import type { DrawContext, GameContent, ModPack } from './content.ts';
+import { GameSimulation } from './simulation.ts';
+import { seededRandom } from './random.ts';
+import { INPUT } from './protocol.ts';
+import type { GameMode, InputAction } from './protocol.ts';
+import { COLS, ROWS, CELL_SIZE, BOARD_WIDTH, BOARD_HEIGHT } from './types.ts';
 
 const SEEDS = ['0123456789abcdeffedcba9876543210', 'a1b2c3d4e5f60718293a4b5c6d7e8f90', '00000001000000020000000300000004'];
 const TICKS = 1500; // 30 seconds of play.

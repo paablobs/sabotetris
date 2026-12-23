@@ -1,6 +1,6 @@
 # Plan: crear un nivel a partir de un texto
 
-Estado: propuesta, sin implementar.
+Estado: fase 1 implementada; el resto, propuesta.
 
 ## Objetivo
 
@@ -44,6 +44,7 @@ vocabulario. Lo que no entre se le informa al jugador, y el vocabulario crece co
     "gravityScale": 1,
     "onStart": [{ "action": "swapPiece", "piece": "random" }],
     "every": null,
+    "onEnd": [],
     "overlay": "spotlight"
   }],
   "unsupported": ["fantasmas que persiguen la pieza"]
@@ -54,13 +55,14 @@ vocabulario. Lo que no entre se le informa al jugador, y el vocabulario crece co
 |-------|---------------------|
 | Acciones | mover, rotar, hard drop, cambiar de pieza, bloquear o invertir controles, ocultar o forzar la siguiente, subir el tablero, espejar, agregar o borrar bloques, limpiar filas |
 | Disparo | al empezar, cada N ms mientras dura, al terminar |
-| Visual | apagón, niebla, foco sobre la pieza, temblor |
+| Visual | apagón, niebla, foco sobre la pieza |
 | Modificador | `gravityScale` |
 
 El intérprete usa solo `api.random()`, así que los niveles son deterministas por construcción. Los
 rangos (velocidad, intervalos, cantidad de efectos y acciones) se validan en nuestro código, con
 límites más estrictos que los del harness para que no salgan niveles injugables. `spotlight` sigue
-la pieza; `temblor` tiene que respetar `prefers-reduced-motion`.
+la pieza. El temblor queda para más adelante: no se puede hacer con una capa superpuesta, hay que
+mover el tablero, y tiene que respetar `prefers-reduced-motion`.
 
 ## Dónde corre el modelo
 
@@ -113,7 +115,7 @@ decidir.
 
 | Fase | Entrega | Listo cuando |
 |------|---------|--------------|
-| 1. Spec e intérprete | `_shared/game/spec.ts`, mover ahí el verificador, `mod -- import archivo.json` | Specs escritos a mano pasan `check`; specs inválidos se rechazan; los vectores de replay no cambian |
+| 1. Spec e intérprete | `_shared/game/spec.ts`, mover ahí el verificador (hecho), `mod -- import archivo.json` | Specs escritos a mano pasan `check`; specs inválidos se rechazan; los vectores de replay no cambian |
 | 2. Jugar un spec | Contenido por escena, vista previa, guardado, carga de JSON en modo admin | Se juega un nivel desde JSON en desktop y móvil |
 | 3. Generación | Migración, `generate-level`, secretos, `docs/supabase-setup.md` | Tests de límites, errores y reintento con el modelo simulado |
 | 4. Calidad | 20–30 pedidos de ejemplo como evaluación; comparar modelos | Se conoce la tasa de specs válidos, el costo y la latencia reales |

@@ -148,6 +148,7 @@ User content lives in `mods/` and is documented in [mods/AGENTS.md](mods/AGENTS.
 
 - The contract is `supabase/functions/_shared/game/content.ts` (types, validation, `OFFICIAL_CONTENT`). `GameSimulation` takes content as an optional argument; the server always uses the official one, so mods need no new rules version or migration.
 - The client reads `mods/active.ts` through `ActiveContent.ts`. With a mod active, online runs are skipped and the local ranking uses a per-mod key.
+- `_shared/game/spec.ts` turns a JSON `LevelSpec` into a mod pack and `check.ts` verifies packs; both are pure so the server can reuse them.
 - When extending `ModApi`, update `mods/AGENTS.md` and `tests/mods.test.ts`.
 
 ## Online Rankings: PostgreSQL and Supabase

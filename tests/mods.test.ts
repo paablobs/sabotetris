@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
-import { checkModPack } from '../mods/check.ts';
+import { checkModPack } from '../supabase/functions/_shared/game/check.ts';
 import template from '../mods/_template/index.ts';
 import example from '../mods/example/index.ts';
 import { resolveContent, validateModPack } from '../supabase/functions/_shared/game/content.ts';
