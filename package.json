@@ -12,7 +12,7 @@
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "mod": "node --experimental-strip-types scripts/mod.mjs",
     "test:db": "bash scripts/test-db.sh",
-    "check:edge": "npx --yes deno@2.9.6 check --no-lock supabase/functions/start-run/index.ts supabase/functions/submit-score/index.ts supabase/functions/leaderboard/index.ts supabase/functions/_shared/game/spec.ts supabase/functions/_shared/game/check.ts",
+    "check:edge": "npx --yes deno@2.9.6 check --no-lock supabase/functions/start-run/index.ts supabase/functions/submit-score/index.ts supabase/functions/leaderboard/index.ts supabase/functions/generate-level/index.ts supabase/functions/_shared/game/spec.ts supabase/functions/_shared/game/check.ts",
     "version:gen": "node scripts/version.mjs",
     "preview": "vite preview"
   },
@@ -23,6 +23,7 @@
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",

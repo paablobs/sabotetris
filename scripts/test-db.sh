@@ -118,4 +118,7 @@ done
   assert (select sum(hits)=9 from private.ranked_rate_limits where bucket='attempt:run:$run');
   assert public.inspect_ranked_run('$user','$run','PLAYER',repeat('d',64))->>'error'='rate_limited';
 end; \$\$;" >/dev/null
+# Level generator quotas and permissions.
+"${psql[@]}" < supabase/migrations/20261223000000_level_generator.sql >/dev/null
+"${psql[@]}" < tests/db/levels.sql
 printf 'PASS: legacy/verified cutover, permissions, validation, committed quotas, retention and concurrent submissions\n'
