@@ -5,19 +5,29 @@ const MAX_ENTRIES = 20;
 const MAX_PLAYER_NAME_LENGTH = 10;
 const MAX_DATE_LENGTH = 64;
 const HARDCORE_LEVEL = 11;
+const OFFICIAL_MAX_LEVEL = 10;
 
 /**
  * RankingService manages the top-score leaderboard stored in localStorage.
  * Keeps up to 20 entries per mode, without changing the legacy storage key.
  */
 export class RankingService {
+  private readonly storageKey: string;
+  private readonly maxLevel: number;
+
+  /** Mod packs keep their own table so custom scores never mix with official ones. */
+  constructor(mod?: { id: string; maxLevel: number }) {
+    this.storageKey = mod ? `${STORAGE_KEY}:mod:${mod.id}` : STORAGE_KEY;
+    this.maxLevel = mod?.maxLevel ?? OFFICIAL_MAX_LEVEL;
+  }
+
   getRanking(mode?: 'softcore' | 'hardcore'): ScoreEntry[] {
     try {
-      const data = localStorage.getItem(STORAGE_KEY);
+      const data = localStorage.getItem(this.storageKey);
       if (!data) return [];
       const parsed: unknown = JSON.parse(data);
       if (!Array.isArray(parsed)) return [];
-      const entries = parsed.filter(isScoreEntry).map(normalizeEntry);
+      const entries = parsed.filter(value => isScoreEntry(value, this.maxLevel)).map(normalizeEntry);
       const sorted = entries.sort((a, b) => b.score - a.score);
       const bounded = ['softcore', 'hardcore'].flatMap(current =>
         sorted.filter(entry => entry.mode === current).slice(0, MAX_ENTRIES));
@@ -28,7 +38,7 @@ export class RankingService {
   }
 
   addEntry(entry: ScoreEntry): boolean {
-    if (!isScoreEntry(entry)) return false;
+    if (!isScoreEntry(entry, this.maxLevel)) return false;
     const entries = this.getRanking();
     // Backward-compat: entries without mode default to softcore
     const normalized = entry.mode ? entry : { ...entry, mode: 'softcore' as const };
@@ -37,7 +47,7 @@ export class RankingService {
     const trimmed = ['softcore', 'hardcore'].flatMap(mode =>
       entries.filter(item => item.mode === mode).slice(0, MAX_ENTRIES));
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      localStorage.setItem(this.storageKey, JSON.stringify(trimmed));
       return true;
     } catch { return false; }
   }
@@ -50,11 +60,11 @@ export class RankingService {
   }
 
   clear(): void {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(this.storageKey);
   }
 }
 
-function isScoreEntry(value: unknown): value is ScoreEntry {
+function isScoreEntry(value: unknown, maxLevel: number): value is ScoreEntry {
   if (typeof value !== 'object' || value === null) return false;
   const entry = value as Partial<ScoreEntry>;
   return (
@@ -65,7 +75,7 @@ function isScoreEntry(value: unknown): value is ScoreEntry {
     typeof entry.score === 'number' && Number.isSafeInteger(entry.score) && entry.score >= 0 &&
     typeof entry.level === 'number' && Number.isInteger(entry.level) &&
     entry.level >= 1 &&
-    (entry.mode === 'hardcore' ? entry.level === HARDCORE_LEVEL : entry.level < HARDCORE_LEVEL) &&
+    (entry.mode === 'hardcore' ? entry.level === HARDCORE_LEVEL : entry.level <= maxLevel) &&
     typeof entry.date === 'string' &&
     entry.date.trim().length > 0 && entry.date.length <= MAX_DATE_LENGTH &&
     (entry.mode === undefined || entry.mode === 'softcore' || entry.mode === 'hardcore')

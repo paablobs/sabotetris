@@ -5,6 +5,8 @@ import { createEmptyGrid, rotateMatrix, isValidPosition, lockPiece } from './hel
 import { LevelService } from './level.ts';
 import { ChaosEngine } from './chaos.ts';
 import { seededRandom } from './random.ts';
+import { OFFICIAL_CONTENT } from './content.ts';
+import type { GameContent, ModApi, ModEffect, ActiveEffect, EffectMemory } from './content.ts';
 import { INPUT, TICK_MS } from './protocol.ts';
 import type { GameMode, InputAction } from './protocol.ts';
 
@@ -17,7 +19,7 @@ export interface PresentationEvents { lineClear: boolean; levelUp: boolean; chao
  * Terminal state is absorbing. Pause is simply not calling step(). */
 export class GameSimulation {
   readonly grid: Grid = createEmptyGrid();
-  readonly levels = new LevelService();
+  readonly levels: LevelService;
   readonly mode: GameMode;
   currentPiece: PieceState | null = null;
   nextPieceType: TetrominoType;
@@ -44,9 +46,16 @@ export class GameSimulation {
   private rotateAt = 0;
   private hardDropAt = 0;
   private softStepAt = 0;
+  private readonly content: GameContent;
+  private readonly api: ModApi;
+  private readonly active = new Map<string, ActiveEffect>();
+  private readonly memories = new Map<string, EffectMemory>();
 
-  constructor(seed: string, mode: GameMode) {
+  /** `content` is only overridden by local mods; the server always replays official rules. */
+  constructor(seed: string, mode: GameMode, content: GameContent = OFFICIAL_CONTENT) {
     this.mode = mode;
+    this.content = content;
+    this.levels = new LevelService(content.levels, content.hardcore);
     this.random = seededRandom(seed);
     if (mode === 'hardcore') this.levels.enableHardcoreMode();
     this.chaosIntervalMs = mode === 'hardcore' ? this.randomChaosInterval() : this.levels.getChaosInterval();
@@ -61,9 +70,49 @@ export class GameSimulation {
       spawnSpaceInvader: () => this.invaders.push({ x: BOARD_X + 40 + this.random() * (BOARD_WIDTH - 80), direction: 1, shotTimer: 0, shots: 0 }),
       getLevel: () => this.levels.getLevel(),
     };
+    this.api = {
+      ...state,
+      cols: COLS, rows: ROWS,
+      random: this.random,
+      getCell: (row, col) => this.grid[row]?.[col],
+      setCell: (row, col, color) => this.setCell(row, col, color),
+      getPiece: () => this.pieceSnapshot(),
+      swapPiece: type => this.swapPiece(type),
+    };
     this.chaos = new ChaosEngine(this.levels.getLevel(), state, mode, this.random);
+    if (!content.builtinEffects) this.chaos.removeAll();
+    for (const effect of content.effects) {
+      this.chaos.registerEffect({ name: effect.name, description: effect.description,
+        execute: () => this.activate(effect) }, effect.unlockLevel ?? 1, effect.id);
+    }
     this.nextPieceType = this.randomPiece();
     this.spawnPiece();
+    this.enterLevel();
+  }
+
+  /** Running timed mod effects, in activation order. Read-only, for rendering. */
+  activeEffects(): ActiveEffect[] {
+    return [...this.active.values()];
+  }
+
+  effectIds(): string[] {
+    return this.chaos.ids();
+  }
+
+  /** Force one effect. For the mod checker and tests; never part of a replay. */
+  triggerEffect(id: string): void {
+    if (this.gameOver) return;
+    const effect = this.chaos.find(id);
+    if (!effect) throw new Error(`unknown_effect: ${id}`);
+    effect.execute(this.api);
+  }
+
+  /** Jump to a campaign level. For the mod checker and tests; never part of a replay. */
+  jumpToLevel(level: number): void {
+    this.leaveLevel();
+    this.levels.setLevel(level);
+    this.chaos.setLevel(this.levels.getLevel());
+    this.enterLevel();
   }
 
   step(actions: readonly InputAction[] = []): void {
@@ -75,13 +124,15 @@ export class GameSimulation {
     this.ignoreTimer = Math.max(0, this.ignoreTimer - TICK_MS);
     this.reverseTimer = Math.max(0, this.reverseTimer - TICK_MS);
     this.hiddenTimer = Math.max(0, this.hiddenTimer - TICK_MS);
+    this.updateEffects();
+    if (this.gameOver) return;
     this.gravityMs += TICK_MS;
     // At level 11 soft gravity is 8ms: multiple sub-tick moves are intentional.
-    let interval = this.levels.getSpeed() * (this.softDropping && !this.ignoreTimer ? 0.1 : 1);
+    let interval = this.gravityInterval();
     while (!this.gameOver && this.gravityMs >= interval) {
       this.gravityMs -= interval;
       if (!this.movePiece(1, 0)) this.lockCurrentPiece();
-      interval = this.levels.getSpeed() * (this.softDropping && !this.ignoreTimer ? 0.1 : 1);
+      interval = this.gravityInterval();
     }
     if (this.gameOver) return;
     this.chaosMs += TICK_MS;
@@ -170,6 +221,10 @@ export class GameSimulation {
       this.levelStartScore = this.score;
       this.levelStartLines = this.lines;
       this.presentation.levelUp = true;
+      this.leaveLevel();
+      this.spawnPiece();
+      this.enterLevel();
+      return;
     }
     this.spawnPiece();
   }
@@ -187,7 +242,84 @@ export class GameSimulation {
   private randomChaosInterval(): number { return (this.random() * 4 + 1) * 1000; }
   private triggerChaos(): void {
     if (this.gameOver) return;
-    this.presentation.chaos = this.chaos.applyRandomEffect()?.name ?? '';
+    this.presentation.chaos = this.chaos.applyRandomEffect(this.levels.getLevelDef().effects)?.name ?? '';
+  }
+  private gravityInterval(): number {
+    let scale = this.softDropping && !this.ignoreTimer ? 0.1 : 1;
+    for (const { effect } of this.active.values()) scale *= effect.gravityScale ?? 1;
+    // Never zero: the gravity loop must always consume time.
+    return Math.max(1, this.levels.getSpeed() * scale);
+  }
+  private memory(id: string): EffectMemory {
+    let memory = this.memories.get(id);
+    if (!memory) this.memories.set(id, memory = {});
+    return memory;
+  }
+  private activate(effect: ModEffect, levelBound = false): void {
+    const running = this.active.get(effect.id);
+    const duration = effect.durationMs ?? 0;
+    if (running) {
+      running.remainingMs = duration;
+      running.levelBound ||= levelBound;
+      return;
+    }
+    const memory = this.memory(effect.id);
+    if (duration > 0) this.active.set(effect.id, { effect, memory, elapsedMs: 0, remainingMs: duration, levelBound });
+    effect.start?.(this.api, memory);
+  }
+  private endEffect(running: ActiveEffect): void {
+    this.active.delete(running.effect.id);
+    running.effect.end?.(this.api, running.memory);
+  }
+  private updateEffects(): void {
+    // Snapshot: a hook may lock a piece, level up and end other effects.
+    for (const running of this.activeEffects()) {
+      if (this.gameOver) return;
+      if (this.active.get(running.effect.id) !== running) continue;
+      running.elapsedMs += TICK_MS;
+      running.remainingMs -= TICK_MS;
+      running.effect.tick?.(this.api, running.memory, running.elapsedMs);
+      if (running.remainingMs <= 0 && this.active.get(running.effect.id) === running) this.endEffect(running);
+    }
+  }
+  private enterLevel(): void {
+    if (this.gameOver) return;
+    for (const id of this.levels.getLevelDef().onEnter ?? []) {
+      const custom = this.content.effects.find(effect => effect.id === id);
+      if (custom) this.activate(custom, true);
+      else this.chaos.find(id)?.execute(this.api);
+    }
+  }
+  private leaveLevel(): void {
+    for (const running of this.activeEffects()) if (running.levelBound) this.endEffect(running);
+  }
+  private pieceCells(shape: number[][], row: number, col: number): [number, number][] {
+    return shape.flatMap((cells, r) => cells.flatMap((cell, c): [number, number][] => cell ? [[row + r, col + c]] : []));
+  }
+  private pieceSnapshot(): ReturnType<ModApi['getPiece']> {
+    const p = this.currentPiece;
+    return p && { type: p.type, color: p.color, row: p.row, col: p.col, cells: this.pieceCells(p.shape, p.row, p.col) };
+  }
+  private setCell(row: number, col: number, color: string | null): boolean {
+    if (color !== null && !/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error(`invalid_color: ${color}`);
+    if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row >= ROWS || col < 0 || col >= COLS) return false;
+    const p = this.currentPiece;
+    // Never bury the falling piece.
+    if (color !== null && p && this.pieceCells(p.shape, p.row, p.col).some(([r, c]) => r === row && c === col)) return false;
+    this.grid[row][col] = color;
+    return true;
+  }
+  private swapPiece(type: TetrominoType): boolean {
+    const p = this.currentPiece;
+    const def = TETROMINOES[type];
+    if (!p || this.gameOver || !def) return false;
+    const shape = def.shape.map(row => [...row]);
+    for (const offset of [0, -1, 1, -2, 2]) {
+      if (!isValidPosition(this.grid, shape, p.row, p.col + offset)) continue;
+      this.currentPiece = { type, shape, color: def.color, row: p.row, col: p.col + offset, rotation: 0 };
+      return true;
+    }
+    return false;
   }
   private lockPhantomCell(): void {
     const empty: [number, number][] = [];

@@ -1,4 +1,4 @@
-import { LEVELS, MAX_LEVEL, HARDCORE_LEVEL } from './levels.ts';
+import { LEVELS, HARDCORE_LEVEL } from './levels.ts';
 import type { LevelDef } from './types.ts';
 
 /**
@@ -8,9 +8,16 @@ import type { LevelDef } from './types.ts';
 export class LevelService {
   private level = 1;
   private hardcoreMode = false;
+  private readonly levels: LevelDef[];
+  private readonly hardcore: LevelDef;
+
+  constructor(levels: LevelDef[] = LEVELS, hardcore: LevelDef = HARDCORE_LEVEL) {
+    this.levels = levels;
+    this.hardcore = hardcore;
+  }
 
   getLevel(): number {
-    return this.hardcoreMode ? HARDCORE_LEVEL.level : this.level;
+    return this.hardcoreMode ? this.hardcore.level : this.level;
   }
 
   isHardcoreMode(): boolean {
@@ -22,8 +29,8 @@ export class LevelService {
   }
 
   getLevelDef(): LevelDef {
-    if (this.hardcoreMode) return HARDCORE_LEVEL;
-    return LEVELS[this.level - 1] || LEVELS[MAX_LEVEL - 1];
+    if (this.hardcoreMode) return this.hardcore;
+    return this.levels[this.level - 1] || this.levels[this.levels.length - 1];
   }
 
   getSpeed(): number {
@@ -47,11 +54,11 @@ export class LevelService {
   }
 
   getBackgroundColorForScore(score: number): string {
-    if (this.hardcoreMode) return HARDCORE_LEVEL.backgroundColor;
-    if (this.level >= MAX_LEVEL) return LEVELS[MAX_LEVEL - 1].backgroundColor;
+    if (this.hardcoreMode) return this.hardcore.backgroundColor;
+    if (this.level >= this.levels.length) return this.levels[this.levels.length - 1].backgroundColor;
 
-    const currentDef = LEVELS[this.level - 1];
-    const nextDef = LEVELS[this.level];
+    const currentDef = this.levels[this.level - 1];
+    const nextDef = this.levels[this.level];
     const progress = Math.min(score / currentDef.maxScore, 1);
 
     return this.interpolateHex(currentDef.backgroundColor, nextDef.backgroundColor, progress);
@@ -75,13 +82,13 @@ export class LevelService {
 
   advanceLevel(): boolean {
     if (this.hardcoreMode) return false;
-    if (this.level >= MAX_LEVEL) return false;
+    if (this.level >= this.levels.length) return false;
     this.level++;
     return true;
   }
 
   setLevel(level: number): void {
-    this.level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
+    this.level = Math.max(1, Math.min(this.levels.length, Math.floor(level)));
   }
 
   reset(): void {

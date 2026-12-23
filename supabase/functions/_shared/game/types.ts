@@ -25,6 +25,12 @@ export interface LevelDef {
   scoreMultiplier: number;
   backgroundColor: string;
   maxScore: number;
+  /** Shown in mod packs only; the official campaign has no level names. */
+  name?: string;
+  /** Exact chaos pool (effect ids) for this level. Omit to use unlock levels. */
+  effects?: string[];
+  /** Effect ids activated on entering the level; timed ones end when leaving it. */
+  onEnter?: string[];
 }
 
 export interface ScoreEntry {

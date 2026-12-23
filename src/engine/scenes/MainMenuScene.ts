@@ -7,6 +7,7 @@ import {
   ADMIN_TAP_WINDOW_MS,
 } from '../services/AdminService';
 import { audio } from '../services/AudioService';
+import { activeMod } from '../services/ActiveContent';
 import { AudioControls } from '../actors/AudioControls';
 
 const TUTORIAL_STORAGE_KEY = 'sabotetris:seenTutorial';
@@ -315,7 +316,8 @@ export class MainMenuScene extends ex.Scene {
   }
 
   private createVersion(): ex.Actor {
-    const label = `v${APP_VERSION}${APP_BRANCH && APP_BRANCH !== 'master' ? ` (${APP_BRANCH})` : ''}`;
+    const mod = activeMod ? `MOD: ${activeMod.id} · ` : '';
+    const label = `${mod}v${APP_VERSION}${APP_BRANCH && APP_BRANCH !== 'master' ? ` (${APP_BRANCH})` : ''}`;
     const w = Math.max(110, label.length * 7 + 12);
     const actor = new ex.Actor({
       x: CANVAS_WIDTH - w / 2 - 6,
