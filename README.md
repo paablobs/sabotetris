@@ -57,6 +57,12 @@ npm run dev
 
 Edit `mods/my-mod/index.ts` and verify it with `npm run mod -- check my-mod`. The full guide, also usable by coding agents, is [mods/AGENTS.md](mods/AGENTS.md). Modded games keep their own local ranking and are never published to the global one.
 
+## Create a level from a description
+
+When the site has the level generator enabled, **CREATE** on the main menu asks you to describe a level ("a haunted house where the lights go out"). An AI model turns it into a speed, a background and chaos effects; you review it, play it, and it stays saved in your browser. Generated levels are endless, keep their own local score table and are never published to the global ranking. Your description is sent to the model, so leave personal data out of it.
+
+Setting it up on your own deployment costs money per level: see [docs/supabase-setup.md](docs/supabase-setup.md).
+
 ## Controls
 
 ### Desktop

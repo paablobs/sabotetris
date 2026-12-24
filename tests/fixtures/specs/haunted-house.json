@@ -1,0 +1,30 @@
+{
+  "name": "Haunted house",
+  "speed": 450,
+  "chaosInterval": 5000,
+  "backgroundColor": "#1b1030",
+  "officialEffects": ["locked-controls", "color-blind"],
+  "effects": [
+    {
+      "name": "Power cut",
+      "description": "The lights go out",
+      "durationMs": 3000,
+      "gravityScale": 1,
+      "onStart": [],
+      "every": null,
+      "onEnd": [],
+      "overlay": "spotlight"
+    },
+    {
+      "name": "Poltergeist",
+      "description": "Something shakes the piece",
+      "durationMs": 4000,
+      "gravityScale": 1.5,
+      "onStart": [{ "action": "swapPiece", "piece": "random" }],
+      "every": { "ms": 1000, "actions": [{ "action": "move", "direction": "random", "cells": 1 }] },
+      "onEnd": [{ "action": "addBlocks", "count": 2 }],
+      "overlay": "fog"
+    }
+  ],
+  "unsupported": ["ghosts that chase the piece"]
+}

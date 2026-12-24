@@ -19,7 +19,10 @@ npm run mod -- use none        # back to the official game
 
 ## Rules for agents
 
-1. Work only inside `mods/<id>/`. Do not edit the engine, `api.ts`, `check.ts` or
+- Write everything in English (names, descriptions, comments), even when the request is in
+  another language.
+
+1. Work only inside `mods/<id>/`. Do not edit the engine, `api.ts` or
    `_template/` to make a mod pass. If the API cannot express the request, say which
    capability is missing instead of working around it.
 2. Import only from `../api.ts`.
@@ -96,6 +99,36 @@ A row filled with `setCell` clears, and scores, the next time a piece locks.
 Game hooks must use `api.random()` for randomness and `elapsedMs` for time (never
 `Math.random`, `Date.now` or timers), and must keep state in `memory`, never in module
 variables. `memory` is private to each effect and lasts one game.
+
+## Levels as data (`LevelSpec`)
+
+A single endless level can also be written as JSON, with no code. It is the format the
+in-game generator will use. `tests/fixtures/specs/haunted-house.json` is a complete example.
+
+```bash
+npm run mod -- import my-level.json my-level
+```
+
+All fields are required. Level: `name` (24), `speed` (80–1000), `chaosInterval` (2000–10000),
+`backgroundColor`, `officialEffects` (ids above, without `space-invader`), `effects` (up to 4),
+`unsupported` (notes on what could not be expressed, up to 5).
+
+Effect: `name` (20), `description` (60), `durationMs` (`null`, or 500–8000 and at least 500 below
+`chaosInterval`), `gravityScale` (0.5–3, `1` for none), `onStart`, `onEnd` (up to 4 actions each),
+`every` (`null`, or `{ "ms": 500–4000, "actions": [...] }`), `overlay` (`null`, `blackout`, `fog`,
+`spotlight`). Instant effects only use `onStart`.
+
+| Action | Fields | Inside `every` |
+|--------|--------|----------------|
+| `move` | `direction` (`left`, `right`, `down`, `random`), `cells` 1–4 | yes |
+| `rotate`, `mirrorBoard` | | yes |
+| `swapPiece`, `forceNext` | `piece` (`I O T S Z J L` or `random`) | yes |
+| `addBlocks` | `count` 1–6 (1–2 inside `every`) | yes |
+| `removeBlocks` | `count` 1–6 | yes |
+| `clearRows` | `count` 1–3 | no |
+| `hardDrop`, `riseBoard` | | no |
+| `lockControls` | `ms` 500–1500 | no |
+| `reverseControls`, `hideNext` | `ms` 500–4000 | no |
 
 ## What the check covers
 

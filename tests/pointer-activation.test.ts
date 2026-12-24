@@ -40,3 +40,9 @@ test('fresh pointer identity, cancellation and keyboard/assistive activation', (
   button.down(); button.emit('click', { detail: 1 }); // Older MouseEvent without pointerId.
   assert.equal(button.activations(), 2);
 });
+
+test('a touch tap activates although it leaves the button before clicking', () => {
+  const button = setup();
+  button.down(); button.emit('pointerup'); button.emit('pointerleave'); button.click();
+  assert.equal(button.activations(), 1);
+});

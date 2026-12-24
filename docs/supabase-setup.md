@@ -1,98 +1,98 @@
-# Ranking global: seguridad y puesta en producción
+# Global ranking: security and going to production
 
-## Qué garantiza esta versión
+## What this version guarantees
 
-**El navegador ya no puede elegir el puntaje que se guarda.** Envía el alias,
-identificador de partida y una secuencia de acciones. El backend reconstruye la
-partida y calcula puntaje/nivel con la misma simulación que usa el juego.
+**The browser can no longer choose the score that gets stored.** It sends the
+alias, the run identifier and a sequence of actions. The backend rebuilds the
+game and computes score and level with the same simulation the game uses.
 
-- El servidor asigna semilla aleatoria, modalidad, versión y vencimiento.
-- No acepta `score`, `level`, semillas ni reglas elegidas por el cliente.
-- Verifica acciones, tiempo disponible, partida terminada, pertenencia y uso único.
-- PostgreSQL permite finalizar únicamente a la función de servidor. Ni la clave
-  pública ni un usuario autenticado pueden insertar resultados o llamar sus RPC.
-- El CAPTCHA **existente de Cloudflare Turnstile se conserva** en Supabase Auth.
-- Sin configuración/conexión, o al elegir SKIP, se juega y guarda localmente.
-  Los resultados locales nunca se importan al ranking global.
+- The server assigns the random seed, mode, version and expiry.
+- It does not accept `score`, `level`, seeds or rules chosen by the client.
+- It checks actions, available time, that the game is over, ownership and single use.
+- PostgreSQL only lets the server function finalise a run. Neither the public key
+  nor an authenticated user can insert results or call those RPCs.
+- The **existing Cloudflare Turnstile** CAPTCHA stays in Supabase Auth.
+- Without configuration or connection, or when choosing SKIP, the game is played
+  and saved locally. Local results are never imported into the global ranking.
 
-Esto valida una **partida reproducible**, no que haya jugado una persona: bots,
-planificación con la semilla, automatización y abuso de cuotas siguen siendo
-posibles. No es una garantía de «inhackeable» ni suficiente para premios monetarios.
-El servicio privilegiado y sus credenciales forman parte de la base de confianza.
+This validates a **reproducible game**, not that a person played it: bots,
+planning ahead with the seed, automation and quota abuse remain possible. It is
+not a guarantee of being "unhackable", nor enough for cash prizes. The privileged
+service and its credentials are part of the trusted base.
 
-## 1. Revisar Supabase y Cloudflare (manual)
+## 1. Review Supabase and Cloudflare (manual)
 
-En tu proyecto actual, sin recrearlo ni cambiar de plan:
+In your current project, without recreating it or changing plan:
 
-1. Authentication: mantener **Anonymous sign-ins** y **CAPTCHA/Turnstile** activos.
-   La secret key de Turnstile va en Supabase Auth, **nunca** en variables Vite.
-   Revisar también los límites de Auth: el código de ranking no limita solicitudes
-   directas de creación de invitados. La documentación indica 30 registros/hora/IP
-   por defecto; comprobar el valor real en tu panel.
-2. Turnstile: mantener el hostname `paablobs.github.io`, sin protocolo ni ruta.
-   Añadir `localhost` solo si hace falta para desarrollo.
-3. API: usar URL del proyecto y **publishable key** en el frontend; nunca secret
-   key, contraseña PostgreSQL ni `service_role`. Las claves públicas no son secretos.
-4. Data API → esquemas expuestos: **no incluir `private`**. No desactivar RLS ni
-   conceder permisos a `anon`/`authenticated` para resolver errores de publicación.
-5. Seguridad de cuenta: MFA, acceso mínimo a colaboradores y revisión de Security
-   Advisor. No activar funciones/integraciones que no necesitás. Si alguna clave
-   privilegiada estuvo en Git, bundle o logs: rotarla y revisar actividad; borrarla
-   del archivo no revoca una copia robada.
+1. Authentication: keep **Anonymous sign-ins** and **CAPTCHA/Turnstile** enabled.
+   The Turnstile secret key goes in Supabase Auth, **never** in Vite variables.
+   Also review the Auth limits: the ranking code does not limit direct requests
+   that create guests. The documentation states 30 sign-ups/hour/IP by default;
+   check the real value in your dashboard.
+2. Turnstile: keep the hostname `paablobs.github.io`, without protocol or path.
+   Add `localhost` only if needed for development.
+3. API: use the project URL and **publishable key** in the frontend; never the
+   secret key, the PostgreSQL password or `service_role`. Public keys are not secrets.
+4. Data API → exposed schemas: **do not include `private`**. Do not disable RLS or
+   grant permissions to `anon`/`authenticated` to work around publishing errors.
+5. Account security: MFA, least access for collaborators and a look at Security
+   Advisor. Do not enable features or integrations you do not need. If a
+   privileged key was ever in Git, a bundle or logs: rotate it and review the
+   activity; deleting it from the file does not revoke a stolen copy.
 
-Los invitados no tienen contraseña ni recuperación. Borrar almacenamiento crea
-otra identidad y requiere CAPTCHA otra vez. Los alias no son identidades verificadas.
+Guests have no password or recovery. Clearing storage creates another identity
+and requires the CAPTCHA again. Aliases are not verified identities.
 
-## 2. Aplicar las migraciones, en orden
+## 2. Apply the migrations, in order
 
-**Este cambio reinicia el top global verificado.** Los puntajes anteriores no
-pueden comprobarse retroactivamente: se conservan en `private.ranked_scores`,
-pero dejan de mostrarse como verificados. No se borran ni se migran como legítimos.
-Las partidas abiertas antes del cambio deberán quedar locales/iniciarse de nuevo.
+**This change resets the verified global top.** Earlier scores cannot be checked
+after the fact: they are kept in `private.ranked_scores` but are no longer shown
+as verified. They are neither deleted nor migrated as legitimate. Games opened
+before the change have to stay local or be started again.
 
-Desde esta rama, con la Supabase CLI:
+From this branch, with the Supabase CLI:
 
 ```bash
 npx supabase login
-npx supabase link --project-ref TU_PROJECT_REF
+npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 ```
 
-No compartir credenciales ni pegarlas en Git/chat. Archivos, en orden:
+Do not share credentials or paste them into Git or chat. Files, in order:
 
-1. `supabase/migrations/20260601000000_global_ranking.sql`: integración original.
-   **Si ya está aplicada, no volver a ejecutarla.**
-2. `supabase/migrations/20260602000000_verified_ranking.sql`: nuevas reglas,
-   tablas verificadas, cuotas y cierre de la ruta vulnerable.
+1. `supabase/migrations/20260601000000_global_ranking.sql`: original integration.
+   **If it is already applied, do not run it again.**
+2. `supabase/migrations/20260602000000_verified_ranking.sql`: new rules, verified
+   tables, quotas and closing of the vulnerable path.
 
-Alternativa SQL Editor como postgres: ejecutar cada archivo pendiente **completo,
-una sola vez**, respetando el orden. No mezclar con CLI sin registrar/reconciliar
-el historial. Las migraciones no son idempotentes. Hacer primero una prueba en un
-proyecto de staging; conservar backup privado antes del cambio.
+SQL Editor alternative, as postgres: run each pending file **in full, only once**,
+keeping the order. Do not mix it with the CLI without recording/reconciling the
+history. The migrations are not idempotent. Try them on a staging project first,
+and keep a private backup from before the change.
 
-Ejecutar también `supabase/schedule.sql` como postgres si aún no está configurado;
-es repetible. Verificar que Cron `sabotetris-cleanup` existe y termina bien.
+Also run `supabase/schedule.sql` as postgres if it is not set up yet; it is safe
+to repeat. Check that the `sabotetris-cleanup` cron job exists and succeeds.
 
-**Orden del despliegue:** SQL → tres Edge Functions → frontend. Hay una ventana
-breve sin publicación online para clientes viejos; es intencional, falla cerrado.
-La antigua `submit_ranked_run` pierde permisos incluso para `service_role` y su
-cuerpo rechaza envíos. No restaurar esa ruta para compatibilidad con clientes viejos.
+**Deployment order:** SQL → Edge Functions → frontend. There is a short window
+without online publishing for old clients; that is intentional, it fails closed.
+The old `submit_ranked_run` loses its permissions even for `service_role` and its
+body rejects submissions. Do not restore that path for old clients.
 
-## 3. Secretos y despliegue de funciones
+## 3. Secrets and function deployment
 
-Edge Functions → Secrets (solo backend):
+Edge Functions → Secrets (backend only):
 
-| Nombre | Valor |
+| Name | Value |
 |---|---|
 | `ALLOWED_ORIGINS` | `https://paablobs.github.io` |
-| `RATE_LIMIT_SALT` | Aleatorio privado, mínimo 32 caracteres; generar con `openssl rand -hex 32` |
+| `RATE_LIMIT_SALT` | Private random value, at least 32 characters; generate with `openssl rand -hex 32` |
 
-Para desarrollo se pueden agregar `http://localhost:5173,http://127.0.0.1:5173`
-a `ALLOWED_ORIGINS`. Son orígenes sin `/sabotetris/` ni barra final. CORS **no es
-anti-cheat ni autenticación**: un programa puede falsificar `Origin`.
+For development you can add `http://localhost:5173,http://127.0.0.1:5173` to
+`ALLOWED_ORIGINS`. These are origins without `/sabotetris/` or a trailing slash.
+CORS **is neither anti-cheat nor authentication**: a program can forge `Origin`.
 
-Supabase proporciona `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` al backend.
-No copiarlas a Pages/Vite. Las funciones sin configuración fallan cerrado (503).
+Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the backend.
+Do not copy them to Pages or Vite. Unconfigured functions fail closed (503).
 
 ```bash
 npx supabase functions deploy start-run --no-verify-jwt
@@ -100,158 +100,207 @@ npx supabase functions deploy submit-score --no-verify-jwt
 npx supabase functions deploy leaderboard --no-verify-jwt
 ```
 
-`verify_jwt = false` es intencional para claves publicables y firmas actuales.
-**Las escrituras no son anónimas:** ambos handlers validan el bearer con
-`auth.getUser(token)` y exigen un invitado real del proyecto. La lectura pública
-no necesita sesión, pero pasa por cuotas. `get_leaderboard` ya no es ejecutable
-por `anon`/`authenticated`: no dejar un acceso directo que eluda esas cuotas.
+`verify_jwt = false` is intentional for publishable keys and current signing.
+**Writes are not anonymous:** both handlers validate the bearer with
+`auth.getUser(token)` and require a real guest of the project. Public reads need
+no session but go through quotas. `get_leaderboard` is no longer executable by
+`anon`/`authenticated`: do not leave a direct path that bypasses those quotas.
 
-No hay deploy automático de SQL/funciones en GitHub Actions. No se ha desplegado
-nada desde esta rama ni se cambió tu proyecto remoto.
+GitHub Actions does not deploy SQL or functions. Nothing has been deployed from
+this branch and your remote project has not been changed.
 
-## 4. Variables públicas del frontend
+## 4. Public frontend variables
 
-Conservar las actuales; `.env.example` muestra los nombres:
+Keep the current ones; `.env.example` shows the names:
 
 ```dotenv
-VITE_SUPABASE_URL=https://TU_PROJECT_REF.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_TU_CLAVE_PUBLICA
-VITE_TURNSTILE_SITE_KEY=TU_SITE_KEY_PUBLICA
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
+VITE_TURNSTILE_SITE_KEY=YOUR_PUBLIC_SITE_KEY
 ```
 
-Las tres son públicas y deben existir para activar online. Reiniciar Vite al
-cambiarlas. En GitHub Actions → Variables, configurar las mismas tres; requieren
-nuevo build. Nunca agregar allí credenciales privilegiadas para este flujo.
+All three are public and must exist to enable online play. Restart Vite after
+changing them. In GitHub Actions → Variables, set the same three; they need a new
+build. Never add privileged credentials there for this flow.
 
-La preparación dura como máximo 30s, con botón PLAY LOCAL / SKIP; cada petición
-web tiene timeout de 8s. Se espera la semilla antes de empezar a jugar. Invitados
-con sesión válida no vuelven a resolver CAPTCHA en cada partida.
+Preparation lasts 30s at most, with a PLAY LOCAL / SKIP button; each web request
+has an 8s timeout. The game waits for the seed before starting. Guests with a
+valid session do not solve the CAPTCHA again for every game.
 
-## 5. Pruebas antes de publicar
+## 5. Checks before publishing
 
 ```bash
 npm ci
 npm test
-npm run test:db       # Docker aislado, sin puertos ni datos del host
-npm run check:edge    # Deno 2.9.6; primera ejecución necesita red
+npm run test:db       # Isolated Docker, no host ports or data
+npm run check:edge    # Deno 2.9.6; the first run needs network
 npm run lint
 npm run build
 npm run dev
 ```
 
-Las pruebas cubren vectores deterministas, resultados en ambas modalidades,
-payloads manipulados, límites, tiempo, estado terminal, recibos, permisos reales,
-cutover de datos antiguos, cuotas persistentes y concurrencia. PostgreSQL usa
-un contrato mínimo de Auth: **no reemplaza GoTrue/PostgREST/gateway/Turnstile reales**.
+The tests cover deterministic vectors, results in both modes, tampered payloads,
+limits, time, terminal state, receipts, real permissions, cutover of old data,
+persistent quotas and concurrency. PostgreSQL uses a minimal Auth contract: **it
+does not replace real GoTrue/PostgREST/gateway/Turnstile**.
 
-En staging y después del deploy, comprobar manualmente:
+On staging and after deploying, check manually:
 
-- Navegador limpio: PLAY → CAPTCHA → partida → SAVE. Comparar puntaje calculado
-  con el local y verlo desde otro dispositivo en GLOBAL → SOFT/HARD.
-- Repetir en móvil, incluidos gestos, pausa mediante botón atrás e invaders.
-  El toque que abrió PLAY no debe activar SKIP accidentalmente.
-- Pérdida de red/SKIP: se sigue jugando local. No debe anunciar publicación exitosa.
-- Cortar red al guardar, reconectar y RETRY GLOBAL UPLOAD sin salir de Game Over:
-  mismo recibo, nunca dos resultados. Recargar/cerrar no recupera envíos pendientes.
-- Agregar `score`/`level`/`seed` al POST, cambiar acciones, enviar partida sin terminar,
-  adelantar ticks o usar el ID de otro invitado: rechazar, sin insertar puntaje.
-- Con publishable key, con y sin sesión: RPC `start_ranked_run`, `inspect_ranked_run`,
-  `finalize_verified_run`, `submit_ranked_run`, `get_leaderboard`, limpieza y tablas
-  privadas deben denegar acceso. La lectura válida es la función `leaderboard`.
-- Puntos de admin y límites de replay: indicar LOCAL ONLY; no publicar esa partida.
-- Confirmar esquema `private` no expuesto, grants efectivos, cuotas tras varios
-  intentos inválidos, Cron y recuperación de backup.
-- Medir latencia/CPU en Supabase real con partidas largas antes de un lanzamiento
-  grande. El check Deno es de tipos; no certifica el presupuesto CPU del hosting.
+- Clean browser: PLAY → CAPTCHA → game → SAVE. Compare the computed score with the
+  local one and see it from another device in GLOBAL → SOFT/HARD.
+- Repeat on mobile, including gestures, pausing with the back button and invaders.
+  The tap that pressed PLAY must not trigger SKIP by accident.
+- Network loss/SKIP: you keep playing locally. It must not report a publication.
+- Cut the network while saving, reconnect and RETRY GLOBAL UPLOAD without leaving
+  Game Over: same receipt, never two results. Reloading or closing does not
+  recover pending submissions.
+- Add `score`/`level`/`seed` to the POST, change actions, submit an unfinished
+  game, advance ticks or use another guest's ID: rejected, no score inserted.
+- With the publishable key, with and without a session: the `start_ranked_run`,
+  `inspect_ranked_run`, `finalize_verified_run`, `submit_ranked_run`,
+  `get_leaderboard` and cleanup RPCs and the private tables must deny access. The
+  valid read path is the `leaderboard` function.
+- Admin points and replay limits: show LOCAL ONLY; that game is not published.
+- Confirm the `private` schema is not exposed, the effective grants, quotas after
+  several invalid attempts, Cron and backup recovery.
+- Measure latency/CPU on real Supabase with long games before a big launch. The
+  Deno check is type-only; it does not certify the hosting CPU budget.
 
-## Protocolo y datos
+## Protocol and data
 
-`supabase/functions/_shared/game/` es la fuente única de simulación, datos y PRNG.
-La versión `sabo-replay-v1` fija ticks de **20ms**, gravedad con resto acumulado
-(incluidos intervalos menores a 20ms), orden de efectos y enfriamientos de acciones.
-No es una réplica de las imprecisiones del antiguo bucle dependiente de frames.
-Cambiar gameplay requiere **nueva versión** y conservar un verificador compatible
-para partidas abiertas, o rechazarlas explícitamente; nunca reinterpretarlas.
+`supabase/functions/_shared/game/` is the single source of the simulation, data
+and PRNG. Version `sabo-replay-v1` fixes **20ms** ticks, gravity with an
+accumulated remainder (including intervals under 20ms), effect order and action
+cooldowns. It does not replicate the inaccuracies of the old frame-dependent
+loop. Changing gameplay requires a **new version** and keeping a compatible
+verifier for open games, or rejecting them explicitly; never reinterpret them.
 
-- Replay: máximo **90.000 ticks (30 minutos activos)**, **12.000 acciones**,
-  **4 grupos de acciones/tick**, **192KiB** por petición. Por encima se continúa
-  localmente. Pausa no avanza simulación, proyectiles ni ticks.
-- Tiempo del servidor: ticks × 20ms ≤ tiempo desde inicio + **2s** de tolerancia.
-  No impide planificar rápido y esperar antes de subir. El reloj cliente no manda.
-- Partida: 24h para el primer envío; recibos/semilla/hash/métricas retenidos 7 días
-  desde aceptación. Reintentos idénticos devuelven el mismo recibo aun vencida;
-  cambiar alias o replay después del primer éxito se rechaza. No se almacena el
-  replay completo: el hash permite vincular reintentos, no reconstruir evidencia.
-- `private.ranked_verified_scores`: **20 por modalidad**, hasta 40 filas. Orden
-  score descendente, recepción ascendente, UUID. Contiene versión/hash/ticks, no
-  ID de usuario público. Puede haber varios resultados de una misma persona.
-- `private.ranked_scores`: archivo privado de resultados anteriores **no verificados**.
-- Invitados inactivos: limpieza a 30 días; recibos a 7 días y cuotas a 2 días.
-  Los tops no tienen FK a invitados/recibos: limpiarlos no borra récords.
+- Replay: at most **90,000 ticks (30 active minutes)**, **12,000 actions**,
+  **4 action groups/tick**, **192KiB** per request. Beyond that the game continues
+  locally. Pause does not advance simulation, projectiles or ticks.
+- Server time: ticks × 20ms ≤ time since start + **2s** of tolerance. It does not
+  stop someone from planning quickly and waiting before uploading. The client
+  clock has no say.
+- Run: 24h for the first submission; receipts, seed, hash and metrics are kept for
+  7 days after acceptance. Identical retries return the same receipt even after
+  expiry; changing alias or replay after the first success is rejected. The full
+  replay is not stored: the hash links retries, it cannot rebuild evidence.
+- `private.ranked_verified_scores`: **20 per mode**, up to 40 rows. Ordered by
+  score descending, reception ascending, UUID. It holds version, hash and ticks,
+  no public user ID. One person can have several results.
+- `private.ranked_scores`: private archive of earlier **unverified** results.
+- Inactive guests: cleaned up at 30 days; receipts at 7 days and quotas at 2 days.
+  The tops have no FK to guests or receipts: cleaning those keeps the records.
 
-Cuotas persistentes (ventanas fijas; puede haber ráfagas al cambiar de ventana):
+Persistent quotas (fixed windows; bursts are possible when a window changes):
 
-| Operación | Límites |
+| Operation | Limits |
 |---|---|
-| Intentos de inicio/envío, cada tipo | 300/min global y 20.000/día global |
-| Intentos de inicio | 20/10min/usuario y 120/10min/bucket IP |
-| Intentos de envío | 30/10min/usuario y 120/10min/bucket IP |
-| Inspección/replay de una partida propia | 8/10min/partida |
-| Inicios exitosos, además | 10/10min/usuario, 120/día/usuario, 60/10min/IP, 10.000/día global |
-| Lecturas públicas | 1.200/min global, 20.000/día global y 120/min/bucket IP |
+| Start/submit attempts, each type | 300/min global and 20,000/day global |
+| Start attempts | 20/10min/user and 120/10min/IP bucket |
+| Submit attempts | 30/10min/user and 120/10min/IP bucket |
+| Inspection/replay of your own run | 8/10min/run |
+| Successful starts, in addition | 10/10min/user, 120/day/user, 60/10min/IP, 10,000/day global |
+| Public reads | 1,200/min global, 20,000/day global and 120/min/IP bucket |
 
-Los intentos autenticados se contabilizan en una transacción separada **antes**
-de leer/parsear/reproducir el body: un JSON inválido o replay rechazado no revierte
-el contador. Las cuotas se evalúan en orden: al denegar una global o por usuario,
-no se crean más contadores por IP. El límite diario de lectura también acota la
-creación de esos buckets aunque se roten IPs. Rechazos de
-autenticación/CORS/método/tipo de contenido no llegan a
-estas cuotas y necesitan protecciones de plataforma. El último `x-forwarded-for`
-se usa solo como señal suplementaria HMAC; verificar sanitización del gateway.
-Usuario, partida y límite global no confían en ese header. Cambiar cuotas requiere
-una migración nueva, no editar una ya aplicada.
+Authenticated attempts are counted in a separate transaction **before** reading,
+parsing or replaying the body: invalid JSON or a rejected replay does not roll the
+counter back. Quotas are evaluated in order: when a global or per-user one denies,
+no further per-IP counters are created. The daily read limit also bounds the
+creation of those buckets even if IPs are rotated. Authentication, CORS, method
+and content-type rejections never reach these quotas and need platform
+protections. The last `x-forwarded-for` is only used as a supplementary HMAC
+signal; verify how the gateway sanitises it. User, run and global limits do not
+trust that header. Changing quotas requires a new migration, not editing an
+applied one.
 
-Las lecturas devuelven solo alias/score/nivel/modalidad/fecha, máximo 20 filas;
-el cliente deduplica y cachea 60s por modalidad. No hay datos de Auth públicos.
+Reads return only alias, score, level, mode and date, at most 20 rows; the client
+deduplicates and caches for 60s per mode. No Auth data is public.
 
-## Monitorización, costo y recuperación
+## Monitoring, cost and recovery
 
-Revisar Usage y logs de Auth/Edge/Postgres al principio semanalmente y ante
-picos; controlar 429, 400, 503, fallos de Cron, latencia y nuevos invitados.
-No registrar tokens, secretos, IPs crudas ni cuerpos completos de solicitudes.
-No se instalaron alertas externas ni se promete bloqueo DDoS. Las cuotas SQL no
-impiden consumir invocaciones/red al rechazar ni el abuso directo de Auth.
+Review Usage and the Auth/Edge/Postgres logs weekly at first and on traffic
+spikes; watch 429, 400, 503, cron failures, latency and new guests. Do not log
+tokens, secrets, raw IPs or full request bodies. No external alerts were
+installed and no DDoS protection is promised. SQL quotas do not prevent rejected
+requests from consuming invocations and network, or direct abuse of Auth.
 
-No cambiar de plan ni contratar extras suponiendo que son necesarios. Las cuotas
-Free pueden agotarse y el proyecto puede quedar limitado/pausado. Verificar
-[precios](https://supabase.com/pricing) y
-[control de costos](https://supabase.com/docs/guides/platform/cost-control): Spend
-Cap de Pro no cubre todos los recursos. El fallback local es intencional.
+Do not change plan or buy extras on the assumption that they are needed. Free
+quotas can run out and the project can be limited or paused. Check
+[pricing](https://supabase.com/pricing) and
+[cost control](https://supabase.com/docs/guides/platform/cost-control): the Pro
+Spend Cap does not cover every resource. The local fallback is intentional.
 
-Para backup, desde `psql` administrativo seguro, exportar **fuera del repositorio**:
+For backups, from a secure administrative `psql`, export **outside the repository**:
 
 ```sql
-\copy private.ranked_verified_scores(id,mode,player_name,score,level,rules_version,replay_digest,active_ticks,created_at) TO '/ruta/privada/verified.csv' CSV HEADER
-\copy private.ranked_scores(id,mode,player_name,score,level,created_at) TO '/ruta/privada/legacy.csv' CSV HEADER
+\copy private.ranked_verified_scores(id,mode,player_name,score,level,rules_version,replay_digest,active_ticks,created_at) TO '/private/path/verified.csv' CSV HEADER
+\copy private.ranked_scores(id,mode,player_name,score,level,created_at) TO '/private/path/legacy.csv' CSV HEADER
 ```
 
-Probar recuperación en **otro proyecto nuevo**: aplicar ambas migraciones y
-usar `\copy ... FROM ... CSV HEADER` con las mismas columnas. Restaurar cada CSV
-solo en su tabla correspondiente; **no promover legacy a verified**. Se recuperan
-tops, no sesiones ni partidas abiertas. No probar borrando tablas de producción.
-Ante incidente: pausar publicación, preservar evidencia privada, revisar permisos,
-rotar credenciales comprometidas y desplegar corrección, sin reabrir el RPC viejo.
+Test recovery on **another, new project**: apply both migrations and use
+`\copy ... FROM ... CSV HEADER` with the same columns. Restore each CSV only into
+its matching table; **do not promote legacy to verified**. Tops are recovered,
+not sessions or open games. Do not test by deleting production tables. In an
+incident: pause publishing, preserve private evidence, review permissions, rotate
+compromised credentials and deploy a fix, without reopening the old RPC.
 
-## Fuentes oficiales consultadas
+## Level generator (optional)
+
+Enables the **CREATE** button for every player. **You pay for every generated
+level** on the Claude API, so do not enable it without a spending limit.
+
+1. In the [API console](https://platform.claude.com) create a key used only for
+   this and **set a monthly spending limit**. The default model requires 30-day
+   data retention in the organisation.
+2. Apply `supabase/migrations/20261223000000_level_generator.sql`
+   (`npx supabase db push`).
+3. Edge Functions → Secrets (besides `ALLOWED_ORIGINS` and `RATE_LIMIT_SALT`):
+
+   | Name | Value |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | The key. Only here; never in `VITE_...` variables or Git |
+   | `LEVEL_DAILY_LIMIT` | Maximum model calls per day (default 20; `0` turns it off) |
+   | `LEVEL_MODEL` | Optional (default `claude-opus-5-6`) |
+
+4. `npx supabase functions deploy generate-level --no-verify-jwt`
+5. Generate a test level on staging and check the duration in the logs. Each model
+   call has 60s and there can be two; the browser waits 130s. Check that this fits
+   within your plan's
+   [function time limit](https://supabase.com/docs/guides/functions/limits).
+6. Only then set the GitHub Actions variable `VITE_LEVEL_GENERATOR=true` and
+   build again.
+
+Limits: 30 requests/min global, 5/hour per guest and 10/hour per IP bucket. The
+daily cap counts calls, including the retry, so one level can use two. On abuse
+or unexpected spending: `LEVEL_DAILY_LIMIT=0` stops it at once, without
+redeploying the frontend. The player's text is neither stored nor logged.
+
+**Run the evaluation before enabling** (it calls the real API and costs money):
+
+```bash
+ANTHROPIC_API_KEY=... npm run eval:generator
+```
+
+It sends the requests in `tests/fixtures/level-prompts.json`, including prompt
+injection attempts, and reports valid answers, latency and cost. Each level is
+also flagged when its text looks non-English, contains markup, links or what an
+injection asked for. As in the function, a level a simple bot cannot survive for
+30s is retried and then counted as invalid. These are
+heuristics: read the levels saved in `eval-results/` to judge theme fidelity and
+offensive names, which nothing checks automatically.
+
+## Official sources consulted
 
 - [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Funciones, search_path y EXECUTE](https://supabase.com/docs/guides/database/functions)
-- [Claves API y privilegios](https://supabase.com/docs/guides/api/api-keys)
-- [Auth anónima y abuso](https://supabase.com/docs/guides/auth/auth-anonymous)
+- [Functions, search_path and EXECUTE](https://supabase.com/docs/guides/database/functions)
+- [API keys and privileges](https://supabase.com/docs/guides/api/api-keys)
+- [Anonymous Auth and abuse](https://supabase.com/docs/guides/auth/auth-anonymous)
 - [CAPTCHA / Turnstile](https://supabase.com/docs/guides/auth/auth-captcha)
-- [Límites de Auth](https://supabase.com/docs/guides/auth/rate-limits)
-- [Límites Edge](https://supabase.com/docs/guides/functions/limits): CPU activa
-  2s/petición; espera de red no cuenta como CPU. Confirmar política vigente.
+- [Auth limits](https://supabase.com/docs/guides/auth/rate-limits)
+- [Edge limits](https://supabase.com/docs/guides/functions/limits): 2s of active
+  CPU per request; waiting on the network does not count as CPU. Confirm the
+  current policy.
 
-Estas fuentes respaldan la separación de privilegios y los límites de plataforma;
-la autenticidad del puntaje la aporta la simulación servidor, no RLS ni CAPTCHA.
+These sources back the separation of privileges and the platform limits; score
+authenticity comes from the server simulation, not from RLS or CAPTCHA.

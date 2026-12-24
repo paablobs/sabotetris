@@ -9,6 +9,8 @@ const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
 
+let levelInvoke: ((prompt: string, signal: AbortSignal) => Promise<unknown>) | null = null;
+
 function makeBackend(): RankingBackend | null {
   if (!url || !key || !siteKey) return null;
   try {
@@ -19,7 +21,8 @@ function makeBackend(): RankingBackend | null {
       global: { fetch: (input, init) => fetch(input, {
         ...init,
         signal: AbortSignal.any([
-          AbortSignal.timeout(8_000),
+          // A model call takes far longer than a ranking request.
+          AbortSignal.timeout(String(input instanceof Request ? input.url : input).includes('/generate-level') ? 130_000 : 8_000),
           ...(init?.signal ? [init.signal] : input instanceof Request ? [input.signal] : []),
         ]),
       }) },
@@ -28,6 +31,15 @@ function makeBackend(): RankingBackend | null {
       const { data, error } = await client.functions.invoke(name, { body });
       if (error) throw new Error('Online publication unavailable');
       return data;
+    };
+    levelInvoke = async (prompt, signal) => {
+      const { data, error } = await client.functions.invoke('generate-level', { body: { prompt }, signal });
+      if (error) {
+        const context = (error as { context?: unknown }).context;
+        const body = context instanceof Response ? await context.json().catch(() => null) as { error?: unknown } | null : null;
+        throw new Error(typeof body?.error === 'string' ? body.error : 'service_unavailable');
+      }
+      return (data as { spec?: unknown } | null)?.spec;
     };
     return {
       hasSession: async () => {
@@ -71,7 +83,19 @@ function makeBackend(): RankingBackend | null {
   } catch { return null; }
 }
 
-export const onlineRanking = new RemoteRankingService(makeBackend());
+const backend = makeBackend();
+export const onlineRanking = new RemoteRankingService(backend);
+
+/** Same guest session and CAPTCHA as ranked play; the answer is untrusted. */
+export async function requestLevelSpec(prompt: string, captchaHost: HTMLElement, signal: AbortSignal): Promise<unknown> {
+  if (!backend || !levelInvoke) throw new Error('service_unavailable');
+  if (!await backend.hasSession()) {
+    const token = await captcha(captchaHost, signal);
+    if (!token) throw new Error('service_unavailable');
+    await backend.signIn(token);
+  }
+  return levelInvoke(prompt, signal);
+}
 
 type Turnstile = {
   render(element: HTMLElement, options: Record<string, unknown>): string;

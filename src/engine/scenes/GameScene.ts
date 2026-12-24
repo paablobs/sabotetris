@@ -12,7 +12,9 @@ import { isMobile, TouchInput } from '../services/MobileService';
 import { audio } from '../services/AudioService';
 import { AudioControls } from '../actors/AudioControls';
 import { ModOverlayActor } from '../actors/ModOverlay';
-import { activeMod, activeContent } from '../services/ActiveContent';
+import { playContent } from '../services/ActiveContent';
+import type { PlayContent } from '../services/ActiveContent';
+import type { LevelSpec } from '../../../supabase/functions/_shared/game/spec.ts';
 import { prepareOnlineRun } from '../services/OnlineRanking';
 import type { RankedRun } from '../services/RemoteRankingService';
 
@@ -39,6 +41,7 @@ export class GameScene extends ex.Scene {
   private pauseOverlayActor!: ex.Actor;
   private mode: GameMode = 'softcore';
   private dvdActor: DVDActor | null = null;
+  private play: PlayContent = playContent();
 
   onInitialize(engine: ex.Engine): void {
     this.camera.pos = new ex.Vector(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
@@ -78,7 +81,10 @@ export class GameScene extends ex.Scene {
   onActivate(context: ex.SceneActivationContext<unknown>): void {
     this.paused = false;
     this.pauseOverlayActor.graphics.visible = false;
-    this.mode = (context.data as { mode?: GameMode } | undefined)?.mode ?? 'softcore';
+    const data = context.data as { mode?: GameMode; spec?: LevelSpec } | undefined;
+    this.mode = data?.mode ?? 'softcore';
+    // Kept for RESET, so a requested level restarts as itself.
+    this.play = playContent(data?.spec);
     this.touchInput?.enable();
     this.resetGame();
     if (this.mode === 'hardcore') {
@@ -128,14 +134,15 @@ export class GameScene extends ex.Scene {
     this.touchInput?.setBlocked(true);
     // Seed and rules come from the server BEFORE any gameplay randomness.
     // The server only replays official rules, so modded games stay local.
-    if (activeMod) this.localReason = 'Custom mod active';
-    const online = activeMod ? Promise.resolve(null) : prepareOnlineRun(this.mode, controller.signal);
+    const custom = this.play.mod;
+    if (custom) this.localReason = 'Custom level';
+    const online = custom ? Promise.resolve(null) : prepareOnlineRun(this.mode, controller.signal);
     void online.then(candidate => {
       if (this.onlineController !== controller || controller.signal.aborted) return;
       const run = candidate?.rulesVersion === RULES_VERSION ? candidate : null;
       const seed = run?.seed ?? [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join('');
       this.rankedRun = run;
-      this.simulation = new GameSimulation(seed, this.mode, activeContent);
+      this.simulation = new GameSimulation(seed, this.mode, this.play.content);
       this.onlinePreparing = false;
       this.touchInput?.setBlocked(this.paused);
       this.sidePanel.setChaosEffect(run ? 'GLOBAL VERIFIED' : 'LOCAL ONLY', 2500);
@@ -269,7 +276,7 @@ export class GameScene extends ex.Scene {
     this.engine.goToScene('gameover', { sceneActivationData: {
       score: s.score, level: s.levels.getLevel(), mode: this.mode,
       rankedRun: replay ? this.rankedRun : null, replay,
-      localReason: this.localReason,
+      localReason: this.localReason, ranking: this.play.ranking,
     } });
   }
 }

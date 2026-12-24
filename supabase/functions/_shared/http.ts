@@ -24,13 +24,32 @@ export function validSubmission(value: Record<string, unknown>): boolean {
     (value.mode === 'softcore' || value.mode === 'hardcore') && validReplay(value.replay);
 }
 
-async function ipBucket(request: Request, salt: string): Promise<string> {
+export async function ipBucket(request: Request, salt: string): Promise<string> {
   // Supplementary only: verify gateway header sanitization in production.
   const ip = (request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown').slice(0, 128);
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(salt),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const bytes = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip));
   return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Streams the body so an oversized one is cut off early. null without a body. */
+export async function readBody(request: Request, limit: number): Promise<Uint8Array | 'too_large' | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > limit) { await reader.cancel(); return 'too_large'; }
+    chunks.push(value);
+  }
+  const buffer = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
+  return buffer;
 }
 
 export function createHandler(action: Action, deps: Dependencies): (request: Request) => Promise<Response> {
@@ -62,21 +81,9 @@ export function createHandler(action: Action, deps: Dependencies): (request: Req
       // roll back these counters. Denied attempts also commit saturated counts.
       const attempt = await rpc('ranking_attempt', { p_user: userId, p_action: action, p_ip_bucket: ip });
       if (!object(attempt) || attempt.allowed !== true) return reply(503, 'service_unavailable');
-      const reader = request.body?.getReader();
-      if (!reader) return reply(400, 'invalid_body');
-      const chunks: Uint8Array[] = [];
-      let length = 0;
-      const limit = action === 'submit' ? MAX_REPLAY_BYTES : 2048;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        length += value.byteLength;
-        if (length > limit) { await reader.cancel(); return reply(413, 'body_too_large'); }
-        chunks.push(value);
-      }
-      const buffer = new Uint8Array(length);
-      let offset = 0;
-      for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.byteLength; }
+      const buffer = await readBody(request, action === 'submit' ? MAX_REPLAY_BYTES : 2048);
+      if (buffer === null) return reply(400, 'invalid_body');
+      if (buffer === 'too_large') return reply(413, 'body_too_large');
       let body: Record<string, unknown>;
       try {
         const parsed: unknown = JSON.parse(new TextDecoder().decode(buffer));
