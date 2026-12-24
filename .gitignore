@@ -17,6 +17,9 @@ dist-ssr
 supabase/.temp/
 supabase/.branches/
 
+# Level generator evaluation output
+eval-results/
+
 # Generated at build/dev time
 src/generated/
 

@@ -35,7 +35,7 @@ Without online configuration the game runs locally and never contacts Supabase o
 | `lint` | `eslint .` | Lint check |
 | `test` | `node --test --experimental-strip-types tests/*.test.ts` | Node.js regression, ranking and HTTP-handler tests |
 | `mod` | `node --experimental-strip-types scripts/mod.mjs` | Create, check and select mod packs |
-| `eval:generator` | `node --experimental-strip-types scripts/eval-generator.mjs` | Sample requests against the level generator's model; real calls cost money |
+| `eval:generator` | `node --experimental-strip-types scripts/eval-generator.mjs` | Level generator evaluation (validity, language, injection, difficulty); real calls cost money |
 | `test:db` | `bash scripts/test-db.sh` | Isolated PostgreSQL tests; requires Docker |
 | `check:edge` | `npx --yes deno@2.9.6 check ...` | Deno type check of Edge Functions; first run needs network |
 | `version:gen` | `node scripts/version.mjs` | Stand-alone version generation |

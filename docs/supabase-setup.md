@@ -276,11 +276,18 @@ daily cap counts calls, including the retry, so one level can use two. On abuse
 or unexpected spending: `LEVEL_DAILY_LIMIT=0` stops it at once, without
 redeploying the frontend. The player's text is neither stored nor logged.
 
-To compare models on sample requests (it calls the real API and costs money):
+**Run the evaluation before enabling** (it calls the real API and costs money):
 
 ```bash
 ANTHROPIC_API_KEY=... npm run eval:generator
 ```
+
+It sends the requests in `tests/fixtures/level-prompts.json`, including prompt
+injection attempts, and reports valid answers, latency and cost. Each level is
+also flagged when its text looks non-English, contains markup, links or what an
+injection asked for, or when a simple bot survives less than 30s of it. These are
+heuristics: read the levels saved in `eval-results/` to judge theme fidelity and
+offensive names, which nothing checks automatically.
 
 ## Official sources consulted
 
