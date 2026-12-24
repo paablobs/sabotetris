@@ -9,9 +9,10 @@ Anyone who clones or forks the repository can create levels locally, with no acc
 
 1. Read [mods/AGENTS.md](mods/AGENTS.md).
 2. Use a JSON `LevelSpec` (`npm run mod -- import file.json <id>`) for a single endless level that fits its vocabulary; otherwise write `mods/<id>/index.ts` (`npm run mod -- new <id>`).
-3. Run `npm run mod -- check <id>`, then `npm run mod -- use <id>` and tell them to run `npm run dev`.
+3. Run `npm run mod -- check <id>`, then `npm run mod -- use <id>`.
+4. Start the game for them (`npm ci` the first time, then `npm run dev`) and give them the address; they may not be technical. `npm run mod -- use none` returns to the official game.
 
-Do not change the engine or the official content to do it. The README section "Create your own levels" is the public description of this; keep it in step with the tooling.
+Do not change the engine or the official content to do it. The README section "Create your own levels" is the public description of this: it is written for players, so keep commands, file formats and other technical detail here and in `mods/AGENTS.md`.
 
 ## Tech Stack
 
@@ -165,6 +166,8 @@ User content lives in `mods/` and is documented in [mods/AGENTS.md](mods/AGENTS.
 - When extending `ModApi`, update `mods/AGENTS.md` and `tests/mods.test.ts`.
 
 ## Level generator
+
+Setting it up on a deployment is described in [docs/supabase-setup.md](docs/supabase-setup.md); every generated level costs money.
 
 The player describes a level, `generate-level` asks a Claude model for a `LevelSpec` (data, never code), and the game compiles it with `_shared/game/spec.ts`. The function checks every answer with the mod verifier, rejects levels that a simple bot (`_shared/game/bot.ts`) cannot survive for 30s, and retries once. Spending is bounded by per-guest and per-IP limits and `LEVEL_DAILY_LIMIT` model calls a day. Server, client and dialog text are all untrusted input: parse specs again wherever they enter, and render them with `textContent`. The design is in [docs/level-generator-plan.md](docs/level-generator-plan.md).
 

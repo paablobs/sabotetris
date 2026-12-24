@@ -12,7 +12,7 @@ Sabotetris is classic Tetris with a twist: while you stack blocks and clear line
 
 **[Play in your browser](https://paablobs.github.io/sabotetris/)**
 
-**Build your own sabotage:** fork or clone the repository and [create your own levels and chaos effects](#create-your-own-levels) on your machine. No account, API key or backend needed.
+**Build your own sabotage:** fork or clone the repository and [create your own levels and chaos effects](#create-your-own-levels) on your own computer. It is free and needs no sign-up to any extra service.
 
 ## How it works
 
@@ -48,74 +48,17 @@ A separate single-level mode for players who want maximum chaos. Find out for yo
 
 ## Create your own levels
 
-Think you can sabotage players better than we do? Fork or clone the repository and make the game yours. Everything runs locally with **Node.js 24**: no account, API key or backend.
+Think you can sabotage players better than we do? Make your own copy of the game (fork or clone it) and turn your ideas into levels.
 
-```bash
-npm ci
-```
+1. Open your copy with an AI coding assistant.
+2. Describe what you want, for example *"a haunted level where the lights go out and ghosts shake the pieces"*.
+3. Ask it to start the game, and play your level.
 
-Pick how much you want to write.
-
-### Without programming: describe the level as JSON
-
-Save this as `my-level.json` and change whatever you like:
-
-```json
-{
-  "name": "Night shift",
-  "speed": 500,
-  "chaosInterval": 5000,
-  "backgroundColor": "#101828",
-  "officialEffects": ["color-blind"],
-  "effects": [
-    {
-      "name": "Power cut",
-      "description": "The lights go out",
-      "durationMs": 3000,
-      "gravityScale": 1,
-      "onStart": [],
-      "every": null,
-      "onEnd": [],
-      "overlay": "spotlight"
-    }
-  ],
-  "unsupported": []
-}
-```
-
-Turn it into a level and play it:
-
-```bash
-npm run mod -- import my-level.json night-shift
-npm run mod -- use night-shift
-npm run dev
-```
-
-All the fields, actions and limits are listed under [LevelSpec](mods/AGENTS.md#levels-as-data-levelspec).
-
-### With TypeScript: anything the engine can do
-
-Build whole campaigns and new sabotage mechanics:
-
-```bash
-npm run mod -- new my-mod
-# edit mods/my-mod/index.ts
-npm run mod -- check my-mod
-npm run mod -- use my-mod
-npm run dev
-```
-
-### With a coding agent: just ask
-
-Open your copy with a coding agent and describe what you want, for example *"a haunted level where the lights go out and ghosts shake the pieces"*. [AGENTS.md](AGENTS.md) tells it how to build, check and select it.
-
-`npm run mod -- use none` brings back the official game. Your levels keep their own local ranking and are never published to the global one.
+You can invent the mood, the speed, the colours, the sabotage, or a whole new campaign. Your levels keep their own scores, never mix with the global leaderboard, and you can return to the original game whenever you like.
 
 ## Create a level from a description
 
 When the site has the level generator enabled, **CREATE** on the main menu asks you to describe a level ("a haunted house where the lights go out"). An AI model turns it into a speed, a background and chaos effects; you review it, play it, and it stays saved in your browser. Generated levels are endless, keep their own local score table and are never published to the global ranking. Your description is sent to the model, so leave personal data out of it.
-
-Setting it up on your own deployment costs money per level: see [docs/supabase-setup.md](docs/supabase-setup.md).
 
 ## Controls
 
