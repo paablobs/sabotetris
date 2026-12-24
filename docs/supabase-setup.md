@@ -285,7 +285,8 @@ ANTHROPIC_API_KEY=... npm run eval:generator
 It sends the requests in `tests/fixtures/level-prompts.json`, including prompt
 injection attempts, and reports valid answers, latency and cost. Each level is
 also flagged when its text looks non-English, contains markup, links or what an
-injection asked for, or when a simple bot survives less than 30s of it. These are
+injection asked for. As in the function, a level a simple bot cannot survive for
+30s is retried and then counted as invalid. These are
 heuristics: read the levels saved in `eval-results/` to judge theme fidelity and
 offensive names, which nothing checks automatically.
 

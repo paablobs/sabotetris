@@ -95,7 +95,8 @@ The API key cannot live in the GitHub Pages frontend.
   `LevelSpec` schema, `effort: medium`, server-side `fallbacks`. This model requires 30-day data
   retention.
 - The API schema does not support numeric or length limits: they are validated afterwards.
-- If validation or the verifier fails, a single retry that sends the errors back.
+- If validation or the verifier fails, or a simple bot cannot survive 30s of the level, a single
+  retry that sends the errors back.
 - `refusal`, `max_tokens` and `schema_enforcement_failed` are visible errors; nothing is played.
 - The `ANTHROPIC_API_KEY` secret lives only in Supabase. The player's text is not logged.
 - Before publishing, check that a generation fits within the Edge Function time limit of your plan.

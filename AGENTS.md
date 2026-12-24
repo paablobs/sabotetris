@@ -156,7 +156,7 @@ User content lives in `mods/` and is documented in [mods/AGENTS.md](mods/AGENTS.
 
 ## Level generator
 
-The player describes a level, `generate-level` asks a Claude model for a `LevelSpec` (data, never code), and the game compiles it with `_shared/game/spec.ts`. The function checks every answer with the mod verifier and retries once. Spending is bounded by per-guest and per-IP limits and `LEVEL_DAILY_LIMIT` model calls a day. Server, client and dialog text are all untrusted input: parse specs again wherever they enter, and render them with `textContent`. The design is in [docs/level-generator-plan.md](docs/level-generator-plan.md).
+The player describes a level, `generate-level` asks a Claude model for a `LevelSpec` (data, never code), and the game compiles it with `_shared/game/spec.ts`. The function checks every answer with the mod verifier, rejects levels that a simple bot (`_shared/game/bot.ts`) cannot survive for 30s, and retries once. Spending is bounded by per-guest and per-IP limits and `LEVEL_DAILY_LIMIT` model calls a day. Server, client and dialog text are all untrusted input: parse specs again wherever they enter, and render them with `textContent`. The design is in [docs/level-generator-plan.md](docs/level-generator-plan.md).
 
 ## Online Rankings: PostgreSQL and Supabase
 

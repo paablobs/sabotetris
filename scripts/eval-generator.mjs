@@ -7,6 +7,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { createGenerator, GenerationError } from '../supabase/functions/_shared/model.ts';
 import { compileLevelSpec, parseLevelSpec } from '../supabase/functions/_shared/game/spec.ts';
 import { checkModPack } from '../supabase/functions/_shared/game/check.ts';
+import { playabilityErrors } from '../supabase/functions/_shared/game/bot.ts';
 import { levelWarnings } from './eval-checks.ts';
 
 // USD per million input / output tokens.
@@ -38,6 +39,7 @@ for (const model of option('models', 'claude-opus-5-6,claude-haiku-5-5').split('
         output += answer.outputTokens;
         const parsed = parseLevelSpec(answer.spec);
         result.errors = parsed.ok ? checkModPack(compileLevelSpec(parsed.spec)) : parsed.errors;
+        if (parsed.ok && !result.errors.length) result.errors = playabilityErrors(parsed.spec);
         result.spec = answer.spec;
         if (!result.errors.length) {
           result.outcome = 'level';

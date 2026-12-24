@@ -90,3 +90,14 @@ test('model adapter asks for structured output and ignores declined text', async
   // Structured outputs reject numeric and length constraints.
   assert.doesNotMatch(JSON.stringify(levelSchema()), /"(minimum|maximum|minLength|maxLength|maxItems)"/);
 });
+
+test('a level nobody could play is retried, never returned', async () => {
+  const brutal = { name: 'Avalanche', speed: 80, chaosInterval: 2000, backgroundColor: '#000000', officialEffects: [], unsupported: [],
+    effects: [{ name: 'Rocks', description: 'Rocks fall', durationMs: 1500, gravityScale: 0.5, onStart: [],
+      every: { ms: 500, actions: [{ action: 'addBlocks', count: 2 }] }, onEnd: [], overlay: null }] };
+  const retried = api([brutal, spec]);
+  assert.deepEqual(await (await retried.handler(request(ask))).json(), { spec });
+  assert.match(retried.feedbacks[1]!.errors[0], /^too hard/);
+  const stubborn = api([brutal, brutal]);
+  assert.equal((await stubborn.handler(request(ask))).status, 422);
+});

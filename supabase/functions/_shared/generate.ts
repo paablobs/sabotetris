@@ -1,4 +1,5 @@
 import { ipBucket, readBody } from './http.ts';
+import { playabilityErrors } from './game/bot.ts';
 import { checkModPack } from './game/check.ts';
 import { compileLevelSpec, parseLevelSpec } from './game/spec.ts';
 import { GenerationError } from './model.ts';
@@ -59,6 +60,8 @@ export function createGenerateHandler(deps: GenerateDependencies): (request: Req
         const { spec } = await deps.generate(prompt.trim(), feedback);
         const parsed = parseLevelSpec(spec);
         const errors = parsed.ok ? checkModPack(compileLevelSpec(parsed.spec)) : parsed.errors;
+        // Only a level that works is worth playing through.
+        if (parsed.ok && !errors.length) errors.push(...playabilityErrors(parsed.spec));
         if (parsed.ok && !errors.length) return reply(200, { spec: parsed.spec });
         feedback = { previous: spec, errors };
       }
