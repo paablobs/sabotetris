@@ -12,6 +12,8 @@ Sabotetris is classic Tetris with a twist: while you stack blocks and clear line
 
 **[Play in your browser](https://paablobs.github.io/sabotetris/)**
 
+**Build your own sabotage:** fork or clone the repository and [create your own levels and chaos effects](#create-your-own-levels) on your own computer.
+
 ## How it works
 
 - Play like standard Tetris, continuously, until you die.
@@ -44,24 +46,19 @@ Effects unlock level by level and stay in the pool once unlocked.
 
 A separate single-level mode for players who want maximum chaos. Find out for yourself what it's about.
 
-## Make your own levels and chaos effects
+## Create your own levels
 
-Fork or clone the repository and build a mod: new campaigns, new sabotage mechanics, or both.
+Think you can sabotage players better than we do? Make your own copy of the game (fork or clone it) and turn your ideas into levels.
 
-```bash
-npm ci
-npm run mod -- new my-mod
-npm run mod -- use my-mod
-npm run dev
-```
+1. Open your copy with an AI coding assistant.
+2. Describe what you want, for example *"a haunted level where the lights go out and ghosts shake the pieces"*.
+3. Ask it to start the game, and play your level.
 
-Edit `mods/my-mod/index.ts` and verify it with `npm run mod -- check my-mod`. The full guide, also usable by coding agents, is [mods/AGENTS.md](mods/AGENTS.md). Modded games keep their own local ranking and are never published to the global one.
+You can invent the mood, the speed, the colours, the sabotage, or a whole new campaign. Your levels keep their own scores, never mix with the global leaderboard, and you can return to the original game whenever you like.
 
 ## Create a level from a description
 
 When the site has the level generator enabled, **CREATE** on the main menu asks you to describe a level ("a haunted house where the lights go out"). An AI model turns it into a speed, a background and chaos effects; you review it, play it, and it stays saved in your browser. Generated levels are endless, keep their own local score table and are never published to the global ranking. Your description is sent to the model, so leave personal data out of it.
-
-Setting it up on your own deployment costs money per level: see [docs/supabase-setup.md](docs/supabase-setup.md).
 
 ## Controls
 
