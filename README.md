@@ -12,7 +12,7 @@ Sabotetris is classic Tetris with a twist: while you stack blocks and clear line
 
 **[Play in your browser](https://paablobs.github.io/sabotetris/)**
 
-**Build your own sabotage:** fork or clone the repository and [create your own levels and chaos effects](#create-your-own-levels) on your own computer. It is free and needs no sign-up to any extra service.
+**Build your own sabotage:** fork or clone the repository and [create your own levels and chaos effects](#create-your-own-levels) on your own computer.
 
 ## How it works
 
