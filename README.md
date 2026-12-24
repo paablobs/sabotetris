@@ -12,6 +12,8 @@ Sabotetris is classic Tetris with a twist: while you stack blocks and clear line
 
 **[Play in your browser](https://paablobs.github.io/sabotetris/)**
 
+**Build your own sabotage:** fork or clone the repository and [create your own levels and chaos effects](#create-your-own-levels) on your machine. No account, API key or backend needed.
+
 ## How it works
 
 - Play like standard Tetris, continuously, until you die.
@@ -44,18 +46,70 @@ Effects unlock level by level and stay in the pool once unlocked.
 
 A separate single-level mode for players who want maximum chaos. Find out for yourself what it's about.
 
-## Make your own levels and chaos effects
+## Create your own levels
 
-Fork or clone the repository and build a mod: new campaigns, new sabotage mechanics, or both.
+Think you can sabotage players better than we do? Fork or clone the repository and make the game yours. Everything runs locally with **Node.js 24**: no account, API key or backend.
 
 ```bash
 npm ci
+```
+
+Pick how much you want to write.
+
+### Without programming: describe the level as JSON
+
+Save this as `my-level.json` and change whatever you like:
+
+```json
+{
+  "name": "Night shift",
+  "speed": 500,
+  "chaosInterval": 5000,
+  "backgroundColor": "#101828",
+  "officialEffects": ["color-blind"],
+  "effects": [
+    {
+      "name": "Power cut",
+      "description": "The lights go out",
+      "durationMs": 3000,
+      "gravityScale": 1,
+      "onStart": [],
+      "every": null,
+      "onEnd": [],
+      "overlay": "spotlight"
+    }
+  ],
+  "unsupported": []
+}
+```
+
+Turn it into a level and play it:
+
+```bash
+npm run mod -- import my-level.json night-shift
+npm run mod -- use night-shift
+npm run dev
+```
+
+All the fields, actions and limits are listed under [LevelSpec](mods/AGENTS.md#levels-as-data-levelspec).
+
+### With TypeScript: anything the engine can do
+
+Build whole campaigns and new sabotage mechanics:
+
+```bash
 npm run mod -- new my-mod
+# edit mods/my-mod/index.ts
+npm run mod -- check my-mod
 npm run mod -- use my-mod
 npm run dev
 ```
 
-Edit `mods/my-mod/index.ts` and verify it with `npm run mod -- check my-mod`. The full guide, also usable by coding agents, is [mods/AGENTS.md](mods/AGENTS.md). Modded games keep their own local ranking and are never published to the global one.
+### With a coding agent: just ask
+
+Open your copy with a coding agent and describe what you want, for example *"a haunted level where the lights go out and ghosts shake the pieces"*. [AGENTS.md](AGENTS.md) tells it how to build, check and select it.
+
+`npm run mod -- use none` brings back the official game. Your levels keep their own local ranking and are never published to the global one.
 
 ## Create a level from a description
 

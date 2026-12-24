@@ -103,7 +103,7 @@ variables. `memory` is private to each effect and lasts one game.
 ## Levels as data (`LevelSpec`)
 
 A single endless level can also be written as JSON, with no code. It is the format the
-in-game generator will use. `tests/fixtures/specs/haunted-house.json` is a complete example.
+in-game generator uses. `tests/fixtures/specs/haunted-house.json` is a complete example.
 
 ```bash
 npm run mod -- import my-level.json my-level

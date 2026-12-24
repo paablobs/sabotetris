@@ -3,6 +3,16 @@
 A chaotic Tetris clone built with **Excalibur.js** v0.29, **React** 19, and **Vite**, with optional global leaderboards on **PostgreSQL via Supabase**.
 For the game rules, effects and controls see [README.md](README.md).
 
+## Creating levels for a user
+
+Anyone who clones or forks the repository can create levels locally, with no account, API key or backend. It is one of the project's main attractions, so when someone asks for a level or a chaos effect, build it for them as a mod:
+
+1. Read [mods/AGENTS.md](mods/AGENTS.md).
+2. Use a JSON `LevelSpec` (`npm run mod -- import file.json <id>`) for a single endless level that fits its vocabulary; otherwise write `mods/<id>/index.ts` (`npm run mod -- new <id>`).
+3. Run `npm run mod -- check <id>`, then `npm run mod -- use <id>` and tell them to run `npm run dev`.
+
+Do not change the engine or the official content to do it. The README section "Create your own levels" is the public description of this; keep it in step with the tooling.
+
 ## Tech Stack
 
 - **Language** — TypeScript
